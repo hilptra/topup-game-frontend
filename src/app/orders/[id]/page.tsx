@@ -426,14 +426,27 @@ function OrderConfirmationContent() {
                 title="Pembayaran Belum Dilakukan"
                 icon={<CreditCard className="h-4 w-4" />}
               >
-                Pesanan Anda saat ini berstatus menunggu pembayaran ({order.status}). Proses pembayaran Midtrans akan tersedia pada tahap berikutnya.
+                Pesanan Anda saat ini berstatus menunggu pembayaran ({order.status}). Lanjutkan ke halaman pembayaran untuk menyelesaikan transaksi melalui Midtrans Sandbox.
               </Alert>
             )}
 
             <div className="flex flex-col gap-3 sm:flex-row">
+              {order.status === 'pending' && (
+                <Link
+                  href={`/payment/${encodeURIComponent(String(order.id))}`}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                >
+                  <CreditCard className="h-4 w-4" aria-hidden="true" />
+                  <span>Lanjutkan ke Pembayaran</span>
+                </Link>
+              )}
               <Link
                 href="/orders"
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                className={
+                  order.status === 'pending'
+                    ? 'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface-elevated px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400'
+                    : 'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400'
+                }
               >
                 <Receipt className="h-4 w-4" aria-hidden="true" />
                 <span>Daftar Pesanan</span>

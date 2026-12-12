@@ -3,6 +3,7 @@
 import { useState, type InputHTMLAttributes } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
+import { Input } from '@/components/ui/input';
 
 interface FormFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'name'> {
   id: string;
@@ -30,7 +31,7 @@ export function FormField({
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <label
           htmlFor={id}
           className="block text-xs font-semibold uppercase tracking-wider text-slate-300"
@@ -41,33 +42,38 @@ export function FormField({
       </div>
 
       <div className="relative">
-        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-muted-foreground"
+        >
           {icon}
         </div>
-        <input
+        <Input
           id={id}
           type={resolvedType}
           aria-invalid={Boolean(error)}
           {...registration}
           {...inputProps}
-          className={`w-full bg-slate-950/60 border border-slate-800 rounded-xl pl-10 ${
-            isPassword ? 'pr-10' : 'pr-4'
-          } py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-all`}
+          className={`pl-10 ${isPassword ? 'pr-10' : 'pr-4'}`}
         />
         {isPassword && (
           <button
             type="button"
             onClick={() => setVisible((prev) => !prev)}
             aria-label={visible ? `Sembunyikan ${label}` : `Tampilkan ${label}`}
-            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
+            className="absolute inset-y-0 right-0 flex cursor-pointer items-center rounded-r-xl pr-3.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
-            {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            {visible ? (
+              <EyeOff className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Eye className="h-4 w-4" aria-hidden="true" />
+            )}
           </button>
         )}
       </div>
 
       {error && (
-        <p role="alert" className="text-xs text-rose-400 mt-1">
+        <p role="alert" className="mt-1 text-xs text-rose-400">
           {error}
         </p>
       )}

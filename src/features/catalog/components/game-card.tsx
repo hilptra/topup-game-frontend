@@ -13,33 +13,35 @@ export function GameCard({ game }: GameCardProps) {
   return (
     <Link
       href={`/games/${encodeURIComponent(game.slug)}`}
-      className="group block rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs transition-colors hover:border-orange-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+      className="group block min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-indigo-400/60 hover:bg-surface-elevated hover:shadow-[0_12px_28px_-10px_rgba(99,102,241,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
     >
       <article className="flex h-full flex-col">
-        <div className="relative aspect-16/10 w-full overflow-hidden bg-[#0B1736]">
-          <GameThumbnail name={game.name} thumbnail={game.thumbnail} />
+        <div className="relative aspect-square w-full overflow-hidden border-b border-border/70 bg-background md:aspect-16/10">
+          <GameThumbnail
+            name={game.name}
+            thumbnail={game.thumbnail}
+            sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 25vw"
+          />
         </div>
 
-        <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
-          <div>
-            <h2 className="text-base font-bold text-[#0B1736] group-hover:text-orange-600 transition-colors line-clamp-1">
+        <div className="flex min-w-0 flex-1 flex-col justify-between p-3 sm:p-4 lg:p-5">
+          <div className="min-w-0">
+            <h3 className="line-clamp-2 break-words text-sm font-bold leading-snug text-foreground transition-colors group-hover:text-cyan-300 sm:text-base">
               {game.name}
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              {game.requires_server_id
-                ? 'Menggunakan User ID & Server ID'
-                : 'Menggunakan User ID'}
+            </h3>
+            <p className="mt-1 line-clamp-1 text-[11px] text-muted-foreground sm:text-xs">
+              {game.requires_server_id ? 'User ID & Server ID' : 'User ID'}
             </p>
           </div>
 
-          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-            <span className="text-xs font-semibold text-orange-600">
-              Top Up Sekarang
+          <div className="mt-3 flex items-center justify-between border-t border-border/80 pt-2.5 sm:mt-4 sm:pt-3">
+            <span className="inline-flex w-fit items-center gap-1 rounded-lg bg-indigo-500/15 px-2.5 py-1 text-[11px] font-semibold text-indigo-300 transition-colors group-hover:bg-indigo-500/25 group-hover:text-cyan-300 sm:text-xs">
+              <span>Top Up</span>
+              <ChevronRight
+                className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
             </span>
-            <ChevronRight
-              className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-orange-600"
-              aria-hidden="true"
-            />
           </div>
         </div>
       </article>

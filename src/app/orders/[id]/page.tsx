@@ -12,8 +12,15 @@ import {
   Loader2,
   Receipt,
   RefreshCw,
+  XCircle,
 } from 'lucide-react';
-import { Navbar } from '@/components/layout/navbar';
+import { AppShell } from '@/components/layout/app-shell';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { StatePanel } from '@/components/ui/state-panel';
 import { RequireAuth } from '@/features/auth/components/auth-guard';
 import { GameThumbnail } from '@/features/catalog/components/game-thumbnail';
 import { useGameDetailQuery } from '@/features/catalog/hooks/use-catalog';
@@ -24,6 +31,7 @@ import {
   getOrderStatusMeta,
 } from '@/features/orders/utils/order-display';
 import { getApiErrorMessage, isApiError } from '@/lib/axios';
+import type { OrderStatus } from '@/types';
 
 const POSITIVE_INT_REGEX = /^[1-9]\d*$/;
 
@@ -42,49 +50,66 @@ function parsePositiveOrderId(rawId: string | string[] | undefined): number | nu
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
-function OrderErrorState({
-  title,
-  message,
-  canRetry,
-  isRetrying,
-  onRetry,
-}: {
-  title: string;
-  message: string;
-  canRetry?: boolean;
-  isRetrying?: boolean;
-  onRetry?: () => void;
-}) {
+const PROGRESSIVE_STEPS: { status: OrderStatus; label: string }[] = [
+  { status: 'pending', label: 'Pesanan Dibuat' },
+  { status: 'paid', label: 'Pembayaran Diterima' },
+  { status: 'processing', label: 'Sedang Diproses' },
+  { status: 'success', label: 'Top Up Selesai' },
+];
+
+function OrderStatusTimeline({ status }: { status: OrderStatus }) {
+  const isTerminalFailure = status === 'failed' || status === 'expired';
+  const currentStepIndex = PROGRESSIVE_STEPS.findIndex(
+    (step) => step.status === status
+  );
+
   return (
-    <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-      <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-600">
-        <AlertCircle className="h-6 w-6" aria-hidden="true" />
-      </div>
-      <h1 className="text-xl font-bold text-[#0B1736]">{title}</h1>
-      <p className="mt-2 text-sm text-slate-600">{message}</p>
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-        {canRetry && onRetry && (
-          <button
-            type="button"
-            onClick={onRetry}
-            disabled={isRetrying}
-            className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:opacity-50 cursor-pointer"
-          >
-            <RefreshCw
-              className={`h-4 w-4 ${isRetrying ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-            <span>{isRetrying ? 'Memuat...' : 'Coba Lagi'}</span>
-          </button>
-        )}
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#0B1736] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#162958] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Kembali ke Katalog Game</span>
-        </Link>
-      </div>
+    <div className="rounded-xl border border-border bg-background/60 p-4">
+      <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        Progres Status Pesanan
+      </p>
+
+      {isTerminalFailure ? (
+        <div className="flex items-center gap-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
+          <XCircle className="h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+          <span>
+            Pesanan berakhir dengan status{' '}
+            <strong className="font-semibold">
+              {status === 'failed' ? 'Gagal' : 'Kedaluwarsa'} ({status})
+            </strong>
+            .
+          </span>
+        </div>
+      ) : (
+        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+          {PROGRESSIVE_STEPS.map((step, index) => {
+            const isCompleted = currentStepIndex >= index;
+            const isCurrent = currentStepIndex === index;
+
+            return (
+              <li
+                key={step.status}
+                className={`min-w-0 rounded-xl border px-2.5 py-2 text-[11px] transition-colors sm:px-3 sm:py-2.5 sm:text-xs ${
+                  isCurrent
+                    ? 'border-cyan-400/60 bg-cyan-500/10 text-cyan-200'
+                    : isCompleted
+                      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200'
+                      : 'border-border bg-surface/60 text-muted-foreground'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 font-semibold">
+                  {isCompleted ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Clock className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
+                  )}
+                  <span>{index + 1}. {step.label}</span>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </div>
   );
 }
@@ -110,9 +135,21 @@ function OrderConfirmationContent() {
   if (orderId === null) {
     return (
       <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-        <OrderErrorState
+        <StatePanel
+          tone="error"
+          headingAs="h1"
+          icon={<AlertCircle className="h-6 w-6" aria-hidden="true" />}
           title="ID Pesanan Tidak Valid"
-          message="Nomor referensi halaman pesanan tidak valid. Silakan kembali ke katalog game."
+          description="Nomor referensi halaman pesanan tidak valid. Silakan kembali ke katalog game."
+          action={
+            <Link
+              href="/"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-5 text-sm font-semibold text-white"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Kembali ke Katalog Game</span>
+            </Link>
+          }
         />
       </main>
     );
@@ -121,15 +158,17 @@ function OrderConfirmationContent() {
   if (isLoading) {
     return (
       <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl animate-pulse space-y-6 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-          <div className="h-6 w-40 rounded bg-slate-200" />
-          <div className="h-8 w-64 rounded bg-slate-200" />
-          <div className="space-y-3 border-t border-slate-100 pt-6">
-            <div className="h-5 w-full rounded bg-slate-100" />
-            <div className="h-5 w-full rounded bg-slate-100" />
-            <div className="h-5 w-3/4 rounded bg-slate-100" />
-          </div>
-        </div>
+        <Card className="mx-auto max-w-2xl">
+          <CardContent className="space-y-6">
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="h-8 w-64" />
+            <div className="space-y-3 border-t border-border pt-6">
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-3/4" />
+            </div>
+          </CardContent>
+        </Card>
       </main>
     );
   }
@@ -140,7 +179,11 @@ function OrderConfirmationContent() {
 
     return (
       <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-        <OrderErrorState
+        <StatePanel
+          tone="error"
+          role="alert"
+          headingAs="h1"
+          icon={<AlertCircle className="h-6 w-6" aria-hidden="true" />}
           title={
             isForbidden
               ? 'Akses Pesanan Ditolak'
@@ -148,7 +191,7 @@ function OrderConfirmationContent() {
                 ? 'Pesanan Tidak Ditemukan'
                 : 'Gagal Memuat Detail Pesanan'
           }
-          message={
+          description={
             isForbidden
               ? 'Anda tidak memiliki izin untuk mengakses detail pesanan ini.'
               : isNotFound
@@ -158,11 +201,32 @@ function OrderConfirmationContent() {
                     'Terjadi kendala saat mengambil data pesanan dari server.'
                   )
           }
-          canRetry={!isForbidden && !isNotFound}
-          isRetrying={isFetching}
-          onRetry={() => {
-            void refetch();
-          }}
+          action={
+            <>
+              {!isForbidden && !isNotFound && (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    void refetch();
+                  }}
+                  disabled={isFetching}
+                >
+                  <RefreshCw
+                    className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>{isFetching ? 'Memuat...' : 'Coba Lagi'}</span>
+                </Button>
+              )}
+              <Link
+                href="/orders"
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-border-strong bg-surface-elevated px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-subtle"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span>Daftar Pesanan</span>
+              </Link>
+            </>
+          }
         />
       </main>
     );
@@ -172,173 +236,176 @@ function OrderConfirmationContent() {
   const formattedCreatedAt = formatOrderTimestamp(order.created_at);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-      <nav aria-label="Navigasi konfirmasi pesanan" className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <nav
+        aria-label="Navigasi konfirmasi pesanan"
+        className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6"
+      >
         <Link
           href="/orders"
-          className="inline-flex items-center gap-1.5 rounded text-xs font-medium text-[#0B1736] transition-colors hover:text-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 sm:text-sm"
+          className="inline-flex items-center gap-1.5 rounded text-xs font-medium text-slate-300 transition-colors hover:text-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:text-sm"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Kembali ke Daftar Pesanan</span>
         </Link>
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 rounded text-xs font-medium text-slate-600 transition-colors hover:text-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 sm:text-sm"
+          className="rounded text-xs font-medium text-muted-foreground transition-colors hover:text-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:text-sm"
         >
-          <span>Katalog Game</span>
+          Katalog Game
         </Link>
       </nav>
 
-      <div className="mx-auto max-w-2xl space-y-6">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-          <div className="flex flex-col gap-4 border-b border-slate-100 pb-6 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex items-start gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+      <div className="mx-auto max-w-2xl">
+        <Card>
+          <CardContent className="space-y-6">
+            {/* Invoice Header */}
+            <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex items-start gap-3.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400">
+                  <Receipt className="h-6 w-6" aria-hidden="true" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-cyan-400">
+                    Ringkasan Pesanan
+                  </p>
+                  <h1 className="mt-1 text-xl font-bold text-foreground sm:text-2xl">
+                    {order.status === 'pending'
+                      ? 'Pesanan Berhasil Dibuat'
+                      : 'Detail Transaksi'}
+                  </h1>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Data pesanan berikut bersumber langsung dari server.
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-orange-600">
-                  Konfirmasi Pesanan
-                </p>
-                <h1 className="mt-1 text-xl font-bold text-[#0B1736] sm:text-2xl">
-                  Pesanan Berhasil Dibuat
-                </h1>
-                <p className="mt-1 text-xs text-slate-500">
-                  Detail pesanan berikut bersumber langsung dari server.
-                </p>
-              </div>
+
+              <Badge variant={statusMeta.badgeVariant} className="w-fit">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {statusMeta.label} ({order.status})
+                </span>
+              </Badge>
             </div>
 
-            <span
-              className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${statusMeta.badgeClass}`}
-            >
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {statusMeta.label} ({order.status})
+            {/* Optional Game Info Card if Slug Query Provided */}
+            {game && (
+              <div className="flex items-center gap-3 rounded-xl border border-border bg-background/60 p-3">
+                <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-border bg-background">
+                  <GameThumbnail
+                    name={game.name}
+                    thumbnail={game.thumbnail}
+                    sizes="64px"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-muted-foreground">Game</p>
+                  <p className="truncate text-sm font-bold text-foreground">
+                    {game.name}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Status Timeline */}
+            <OrderStatusTimeline status={order.status} />
+
+            {/* Order Snapshot Summary */}
+            <dl className="space-y-3 border-b border-border pb-5 text-sm">
+              <div className="flex items-start justify-between gap-3">
+                <dt className="shrink-0 text-muted-foreground">Nomor Order</dt>
+                <dd className="min-w-0 break-all text-right font-mono text-xs font-bold text-foreground sm:text-sm">
+                  {order.order_number}
+                </dd>
+              </div>
+
+              {!game && (
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="shrink-0 text-muted-foreground">Game</dt>
+                  <dd className="min-w-0 break-words text-right font-medium text-slate-200">
+                    {gameSlug || 'Top Up Game'}
+                  </dd>
+                </div>
+              )}
+
+              <div className="flex items-start justify-between gap-3">
+                <dt className="shrink-0 text-muted-foreground">Produk</dt>
+                <dd className="min-w-0 break-words text-right font-semibold text-foreground">
+                  {order.product_name}
+                </dd>
+              </div>
+
+              <div className="flex items-start justify-between gap-4">
+                <dt className="text-muted-foreground">Akun Tujuan (User ID)</dt>
+                <dd className="break-all text-right font-medium text-slate-200">
+                  {order.game_account_id}
+                </dd>
+              </div>
+
+              {order.game_server_id && (
+                <div className="flex items-start justify-between gap-4">
+                  <dt className="text-muted-foreground">Server ID</dt>
+                  <dd className="break-all text-right font-medium text-slate-200">
+                    {order.game_server_id}
+                  </dd>
+                </div>
+              )}
+
+              <div className="flex items-start justify-between gap-4">
+                <dt className="text-muted-foreground">Status Order</dt>
+                <dd className="text-right font-semibold text-foreground">
+                  {statusMeta.label} ({order.status})
+                </dd>
+              </div>
+
+              {formattedCreatedAt && (
+                <div className="flex items-start justify-between gap-4">
+                  <dt className="text-muted-foreground">Waktu Dibuat</dt>
+                  <dd className="text-right font-medium text-slate-300">
+                    {formattedCreatedAt}
+                  </dd>
+                </div>
+              )}
+            </dl>
+
+            <div className="flex items-baseline justify-between">
+              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                <Receipt className="h-4 w-4" aria-hidden="true" />
+                <span>Nominal Pesanan (Snapshot Backend)</span>
               </span>
-            </span>
-          </div>
-
-          {/* Optional Game Info Card if Slug Query Provided */}
-          {game && (
-            <div className="mt-5 flex items-center gap-3 rounded-xl border border-slate-200/80 bg-slate-50 p-3">
-              <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-[#0B1736]">
-                <GameThumbnail
-                  name={game.name}
-                  thumbnail={game.thumbnail}
-                  sizes="64px"
-                />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500">Game</p>
-                <p className="truncate text-sm font-bold text-[#0B1736]">
-                  {game.name}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Order Snapshot Summary */}
-          <dl className="mt-5 space-y-3 border-b border-slate-100 pb-5 text-sm">
-            <div className="flex items-start justify-between gap-4">
-              <dt className="text-slate-500">Nomor Order</dt>
-              <dd className="text-right font-mono font-bold text-[#0B1736]">
-                {order.order_number}
-              </dd>
+              <span className="text-xl font-extrabold text-cyan-400">
+                {formatRupiah(order.price)}
+              </span>
             </div>
 
-            {!game && (
-              <div className="flex items-start justify-between gap-4">
-                <dt className="text-slate-500">Game</dt>
-                <dd className="text-right font-medium text-slate-700">
-                  {gameSlug || 'Top Up Game'}
-                </dd>
-              </div>
-            )}
-
-            <div className="flex items-start justify-between gap-4">
-              <dt className="text-slate-500">Produk</dt>
-              <dd className="text-right font-semibold text-[#0B1736]">
-                {order.product_name}
-              </dd>
-            </div>
-
-            <div className="flex items-start justify-between gap-4">
-              <dt className="text-slate-500">Akun Tujuan (User ID)</dt>
-              <dd className="text-right font-medium text-slate-800 break-all">
-                {order.game_account_id}
-              </dd>
-            </div>
-
-            {order.game_server_id && (
-              <div className="flex items-start justify-between gap-4">
-                <dt className="text-slate-500">Server ID</dt>
-                <dd className="text-right font-medium text-slate-800 break-all">
-                  {order.game_server_id}
-                </dd>
-              </div>
-            )}
-
-            <div className="flex items-start justify-between gap-4">
-              <dt className="text-slate-500">Status Order</dt>
-              <dd className="text-right font-semibold text-[#0B1736]">
-                {statusMeta.label} ({order.status})
-              </dd>
-            </div>
-
-            {formattedCreatedAt && (
-              <div className="flex items-start justify-between gap-4">
-                <dt className="text-slate-500">Waktu Dibuat</dt>
-                <dd className="text-right font-medium text-slate-700">
-                  {formattedCreatedAt}
-                </dd>
-              </div>
-            )}
-          </dl>
-
-          <div className="mt-5 flex items-baseline justify-between">
-            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600">
-              <Receipt className="h-4 w-4 text-slate-400" aria-hidden="true" />
-              <span>Nominal Pesanan (Snapshot Backend)</span>
-            </span>
-            <span className="text-xl font-extrabold text-orange-600">
-              {formatRupiah(order.price)}
-            </span>
-          </div>
-
-          {/* Explicit Payment Notice (Payment Not Done Yet) */}
-          <div
-            role="status"
-            className="mt-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900"
-          >
-            <CreditCard
-              className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
-              aria-hidden="true"
-            />
-            <div className="space-y-1">
-              <p className="font-bold">Pembayaran Belum Dilakukan</p>
-              <p>
+            {order.status === 'pending' && (
+              <Alert
+                variant="warning"
+                role="status"
+                title="Pembayaran Belum Dilakukan"
+                icon={<CreditCard className="h-4 w-4" />}
+              >
                 Pesanan Anda saat ini berstatus menunggu pembayaran ({order.status}). Proses pembayaran Midtrans akan tersedia pada tahap berikutnya.
-              </p>
-            </div>
-          </div>
+              </Alert>
+            )}
 
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="/orders"
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0B1736] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#162958] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
-            >
-              <Receipt className="h-4 w-4" aria-hidden="true" />
-              <span>Daftar Pesanan</span>
-            </Link>
-            <Link
-              href="/"
-              className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#0B1736] transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
-            >
-              <span>Kembali ke Katalog</span>
-            </Link>
-          </div>
-        </section>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/orders"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-sm font-semibold text-white shadow-[var(--shadow-glow-primary)] transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+              >
+                <Receipt className="h-4 w-4" aria-hidden="true" />
+                <span>Daftar Pesanan</span>
+              </Link>
+              <Link
+                href="/"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-border-strong bg-surface-elevated px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+              >
+                <span>Kembali ke Katalog</span>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </main>
   );
@@ -347,7 +414,7 @@ function OrderConfirmationContent() {
 function OrderConfirmationFallback() {
   return (
     <div className="flex min-h-[60vh] items-center justify-center">
-      <Loader2 className="h-6 w-6 animate-spin text-orange-500" />
+      <Loader2 className="h-6 w-6 animate-spin text-indigo-400" aria-hidden="true" />
     </div>
   );
 }
@@ -355,12 +422,11 @@ function OrderConfirmationFallback() {
 export default function OrderConfirmationPage() {
   return (
     <RequireAuth>
-      <div className="min-h-screen bg-slate-50 text-slate-900">
-        <Navbar />
+      <AppShell>
         <Suspense fallback={<OrderConfirmationFallback />}>
           <OrderConfirmationContent />
         </Suspense>
-      </div>
+      </AppShell>
     </RequireAuth>
   );
 }

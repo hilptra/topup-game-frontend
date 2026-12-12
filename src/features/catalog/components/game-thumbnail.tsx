@@ -87,11 +87,11 @@ export function GameThumbnail({
   }
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-linear-to-br from-[#0B1736] to-[#162958] text-white">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/15 bg-white/10">
-        <Gamepad2 className="h-6 w-6 text-orange-400" aria-hidden="true" />
+    <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-linear-to-br from-[#0D1428] via-[#131C3A] to-[#1D1844] text-foreground">
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-indigo-400/25 bg-indigo-500/15 shadow-inner">
+        <Gamepad2 className="h-6 w-6 text-cyan-400" aria-hidden="true" />
       </div>
-      <span className="text-xs font-bold tracking-wider text-slate-300">
+      <span className="text-xs font-bold tracking-wider text-slate-200">
         {getGameInitials(name)}
       </span>
     </div>

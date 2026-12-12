@@ -1,43 +1,46 @@
+import type { BadgeProps } from '@/components/ui/badge';
 import type { OrderStatus } from '@/types';
+
+type BadgeVariant = NonNullable<BadgeProps['variant']>;
 
 export const ORDER_STATUS_META: Record<
   OrderStatus,
-  { label: string; badgeClass: string }
+  { label: string; badgeVariant: BadgeVariant }
 > = {
   pending: {
     label: 'Menunggu Pembayaran',
-    badgeClass: 'border-amber-200 bg-amber-50 text-amber-800',
+    badgeVariant: 'warning',
   },
   paid: {
     label: 'Sudah Dibayar',
-    badgeClass: 'border-sky-200 bg-sky-50 text-sky-800',
+    badgeVariant: 'cyan',
   },
   processing: {
     label: 'Sedang Diproses',
-    badgeClass: 'border-indigo-200 bg-indigo-50 text-indigo-800',
+    badgeVariant: 'primary',
   },
   success: {
     label: 'Berhasil',
-    badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    badgeVariant: 'success',
   },
   failed: {
     label: 'Gagal',
-    badgeClass: 'border-rose-200 bg-rose-50 text-rose-800',
+    badgeVariant: 'error',
   },
   expired: {
     label: 'Kedaluwarsa',
-    badgeClass: 'border-slate-200 bg-slate-100 text-slate-700',
+    badgeVariant: 'neutral',
   },
 };
 
 export function getOrderStatusMeta(status: OrderStatus): {
   label: string;
-  badgeClass: string;
+  badgeVariant: BadgeVariant;
 } {
   return (
     ORDER_STATUS_META[status] ?? {
       label: status,
-      badgeClass: 'border-slate-200 bg-slate-100 text-slate-700',
+      badgeVariant: 'neutral',
     }
   );
 }

@@ -6,8 +6,6 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  AlertCircle,
-  AlertTriangle,
   ArrowRight,
   FlaskConical,
   Info,
@@ -15,6 +13,11 @@ import {
   ShoppingBag,
   UserCheck,
 } from 'lucide-react';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { GameThumbnail } from '@/features/catalog/components/game-thumbnail';
 import { formatRupiah, parsePrice } from '@/features/catalog/utils/format-currency';
 import {
@@ -331,277 +334,257 @@ export function CheckoutForm({ game, product }: CheckoutFormProps) {
   const trimmedServerDisplay = watchedServerId.trim();
 
   return (
-    <form onSubmit={handleFormSubmit} className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+    <form onSubmit={handleFormSubmit} className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:gap-8">
       {/* Left Column: Account Details & Simulation Validation */}
-      <div className="space-y-6 lg:col-span-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-          <div className="border-b border-slate-100 pb-4">
-            <h2 className="text-lg font-bold text-[#0B1736]">
-              1. Masukkan Detail Akun Game
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              {game.requires_server_id
-                ? 'Masukkan User ID dan Server ID akun game tujuan Anda.'
-                : 'Masukkan User ID akun game tujuan Anda.'}
-            </p>
-          </div>
-
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className={game.requires_server_id ? '' : 'sm:col-span-2'}>
-              <label
-                htmlFor="game_account_id"
-                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700"
-              >
-                User ID Game
-              </label>
-              <input
-                id="game_account_id"
-                type="text"
-                maxLength={100}
-                disabled={isBusy}
-                placeholder="Contoh: 123456789"
-                aria-invalid={Boolean(errors.game_account_id)}
-                {...register('game_account_id', {
-                  onChange: resetPreviewStates,
-                })}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-50 disabled:text-slate-500"
-              />
-              {errors.game_account_id && (
-                <p role="alert" className="mt-1.5 text-xs text-rose-600">
-                  {errors.game_account_id.message}
-                </p>
-              )}
+      <div className="min-w-0 space-y-5 lg:col-span-2 lg:space-y-6">
+        <Card>
+          <CardContent className="space-y-6">
+            <div className="border-b border-border pb-4">
+              <h2 className="text-lg font-bold text-foreground">
+                1. Masukkan Detail Akun Game
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {game.requires_server_id
+                  ? 'Masukkan User ID dan Server ID akun game tujuan Anda.'
+                  : 'Masukkan User ID akun game tujuan Anda.'}
+              </p>
             </div>
 
-            {game.requires_server_id && (
-              <div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className={game.requires_server_id ? '' : 'sm:col-span-2'}>
                 <label
-                  htmlFor="game_server_id"
-                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700"
+                  htmlFor="game_account_id"
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300"
                 >
-                  Server ID
+                  User ID Game
                 </label>
-                <input
-                  id="game_server_id"
+                <Input
+                  id="game_account_id"
                   type="text"
                   maxLength={100}
                   disabled={isBusy}
-                  placeholder="Contoh: 2001"
-                  aria-invalid={Boolean(errors.game_server_id)}
-                  {...register('game_server_id', {
+                  placeholder="Contoh: 123456789"
+                  aria-invalid={Boolean(errors.game_account_id)}
+                  {...register('game_account_id', {
                     onChange: resetPreviewStates,
                   })}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-50 disabled:text-slate-500"
                 />
-                {errors.game_server_id && (
-                  <p role="alert" className="mt-1.5 text-xs text-rose-600">
-                    {errors.game_server_id.message}
+                {errors.game_account_id && (
+                  <p role="alert" className="mt-1.5 text-xs text-rose-400">
+                    {errors.game_account_id.message}
                   </p>
                 )}
               </div>
-            )}
-          </div>
 
-          {/* Explicit Simulation Validation Control */}
-          <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1736]">
-                  <FlaskConical className="h-3.5 w-3.5 text-orange-600" aria-hidden="true" />
-                  <span>Preview Akun (Pemeriksaan Simulasi)</span>
+              {game.requires_server_id && (
+                <div>
+                  <label
+                    htmlFor="game_server_id"
+                    className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300"
+                  >
+                    Server ID
+                  </label>
+                  <Input
+                    id="game_server_id"
+                    type="text"
+                    maxLength={100}
+                    disabled={isBusy}
+                    placeholder="Contoh: 2001"
+                    aria-invalid={Boolean(errors.game_server_id)}
+                    {...register('game_server_id', {
+                      onChange: resetPreviewStates,
+                    })}
+                  />
+                  {errors.game_server_id && (
+                    <p role="alert" className="mt-1.5 text-xs text-rose-400">
+                      {errors.game_server_id.message}
+                    </p>
+                  )}
                 </div>
-                <p className="text-xs text-slate-600">
-                  Pemeriksaan simulasi MVP belum terhubung ke server game asli. Pastikan ID akun Anda benar sebelum memesan.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleSimulateValidation}
-                disabled={validateMutation.isPending || isBusy}
-                aria-busy={validateMutation.isPending}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-[#0B1736] bg-white px-4 py-2 text-xs font-semibold text-[#0B1736] transition-colors hover:bg-[#0B1736] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-              >
-                {validateMutation.isPending ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    <span>Memeriksa...</span>
-                  </>
-                ) : (
-                  <>
-                    <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Cek Akun (Simulasi)</span>
-                  </>
-                )}
-              </button>
+              )}
             </div>
 
-            {validationError && (
-              <div
-                role="alert"
-                className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700"
-              >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
-                <span>{validationError}</span>
-              </div>
-            )}
-
-            {simulationResult && (
-              <div
-                role="status"
-                className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 space-y-1.5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
-                    <Info className="h-3 w-3" aria-hidden="true" />
-                    <span>Pemeriksaan simulasi</span>
-                  </span>
-                  <span className="text-xs font-bold text-[#0B1736]">
-                    Preview Username: {simulationResult.username}
-                  </span>
+            {/* Explicit Simulation Validation Control */}
+            <div className="space-y-3 rounded-xl border border-border-strong/70 bg-background/60 p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <FlaskConical className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
+                    <span>Preview Akun (Pemeriksaan Simulasi)</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Pemeriksaan simulasi MVP belum terhubung ke server game asli. Pastikan ID akun Anda benar sebelum memesan.
+                  </p>
                 </div>
-                <p className="text-xs text-amber-900/90">
-                  Hasil ini dihasilkan secara simulasi dan belum terhubung ke server game resmi. Harap periksa kembali ketepatan ID akun Anda.
-                </p>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSimulateValidation}
+                  disabled={validateMutation.isPending || isBusy}
+                  aria-busy={validateMutation.isPending}
+                  className="w-full sm:w-auto"
+                >
+                  {validateMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      <span>Memeriksa...</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Cek Akun (Simulasi)</span>
+                    </>
+                  )}
+                </Button>
               </div>
-            )}
-          </div>
-        </section>
+
+              {validationError && (
+                <Alert variant="error">{validationError}</Alert>
+              )}
+
+              {simulationResult && (
+                <Alert
+                  variant="warning"
+                  role="status"
+                  icon={<Info className="h-4 w-4" />}
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Badge variant="warning">Pemeriksaan simulasi</Badge>
+                      <span className="text-xs font-bold text-foreground">
+                        Preview Username: {simulationResult.username}
+                      </span>
+                    </div>
+                    <p className="text-xs">
+                      Hasil ini dihasilkan secara simulasi dan belum terhubung ke server game resmi. Harap periksa kembali ketepatan ID akun Anda.
+                    </p>
+                  </div>
+                </Alert>
+              )}
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Right Column: Checkout Summary */}
-      <aside aria-label="Ringkasan checkout" className="lg:col-span-1">
-        <div className="sticky top-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
-              <ShoppingBag className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-[#0B1736]">
-                Ringkasan Checkout
-              </h2>
-              <p className="text-xs text-slate-500">Periksa sebelum memesan</p>
-            </div>
-          </div>
-
-          {/* Game Thumbnail & Name */}
-          <div className="mt-4 flex items-center gap-3 rounded-xl border border-slate-200/80 bg-slate-50 p-3">
-            <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-[#0B1736]">
-              <GameThumbnail
-                name={game.name}
-                thumbnail={game.thumbnail}
-                sizes="80px"
-              />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-500">Game</p>
-              <p className="truncate text-sm font-bold text-[#0B1736]">
-                {game.name}
-              </p>
-            </div>
-          </div>
-
-          {/* Order Details */}
-          <dl className="mt-4 space-y-2.5 border-b border-slate-100 pb-4 text-sm">
-            <div className="flex items-start justify-between gap-3">
-              <dt className="text-slate-500">Produk</dt>
-              <dd className="text-right font-semibold text-[#0B1736]">
-                {product.name}
-              </dd>
+      <aside aria-label="Ringkasan checkout" className="min-w-0 lg:col-span-1">
+        <Card className="lg:sticky lg:top-24">
+          <CardContent className="space-y-5">
+            <div className="flex items-center gap-3 border-b border-border pb-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400">
+                <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-foreground">
+                  Ringkasan Checkout
+                </h2>
+                <p className="text-xs text-muted-foreground">Periksa sebelum memesan</p>
+              </div>
             </div>
 
-            <div className="flex items-start justify-between gap-3">
-              <dt className="text-slate-500">User ID Game</dt>
-              <dd className="text-right font-medium text-slate-800 break-all">
-                {trimmedAccountDisplay || '-'}
-              </dd>
+            {/* Game Thumbnail & Name */}
+            <div className="flex items-center gap-3 rounded-xl border border-border bg-background/60 p-3">
+              <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border border-border bg-background">
+                <GameThumbnail
+                  name={game.name}
+                  thumbnail={game.thumbnail}
+                  sizes="80px"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-muted-foreground">Game</p>
+                <p className="truncate text-sm font-bold text-foreground">
+                  {game.name}
+                </p>
+              </div>
             </div>
 
-            {game.requires_server_id && (
+            {/* Order Details */}
+            <dl className="space-y-2.5 border-b border-border pb-4 text-sm">
               <div className="flex items-start justify-between gap-3">
-                <dt className="text-slate-500">Server ID</dt>
-                <dd className="text-right font-medium text-slate-800 break-all">
-                  {trimmedServerDisplay || '-'}
+                <dt className="text-muted-foreground">Produk</dt>
+                <dd className="text-right font-semibold text-foreground">
+                  {product.name}
                 </dd>
               </div>
-            )}
 
-            {simulationResult && (
               <div className="flex items-start justify-between gap-3">
-                <dt className="text-slate-500">Preview Simulasi</dt>
-                <dd className="text-right font-medium text-amber-800">
-                  {simulationResult.username}
+                <dt className="text-muted-foreground">User ID Game</dt>
+                <dd className="break-all text-right font-medium text-slate-200">
+                  {trimmedAccountDisplay || '-'}
                 </dd>
               </div>
-            )}
-          </dl>
 
-          <div className="mt-4 flex items-baseline justify-between">
-            <span className="text-sm font-medium text-slate-600">Total Harga</span>
-            <span className="text-lg font-extrabold text-orange-600">
-              {formatRupiah(product.price)}
-            </span>
-          </div>
+              {game.requires_server_id && (
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-muted-foreground">Server ID</dt>
+                  <dd className="break-all text-right font-medium text-slate-200">
+                    {trimmedServerDisplay || '-'}
+                  </dd>
+                </div>
+              )}
 
-          <button
-            type="submit"
-            disabled={!isValid || !isPriceValid || !isGameProductConsistent || isBusy}
-            aria-busy={isBusy}
-            className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
-          >
-            {isBusy ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                <span>
-                  {hasSucceeded ? 'Mengalihkan ke Pesanan...' : 'Membuat Pesanan...'}
-                </span>
-              </>
-            ) : (
-              <>
-                <span>Lanjutkan ke Pesanan</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </>
-            )}
-          </button>
+              {simulationResult && (
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-muted-foreground">Preview Simulasi</dt>
+                  <dd className="text-right font-medium text-amber-300">
+                    {simulationResult.username}
+                  </dd>
+                </div>
+              )}
+            </dl>
 
-          {submitFeedback && (
-            <div
-              role="alert"
-              className={`mt-4 rounded-xl border p-3.5 text-xs leading-relaxed ${
-                submitFeedback.variant === 'warning'
-                  ? 'border-amber-200 bg-amber-50 text-amber-900'
-                  : 'border-rose-200 bg-rose-50 text-rose-800'
-              }`}
+            <div className="flex items-baseline justify-between">
+              <span className="text-sm font-medium text-muted-foreground">
+                Total Harga
+              </span>
+              <span className="text-xl font-extrabold text-cyan-400">
+                {formatRupiah(product.price)}
+              </span>
+            </div>
+
+            <Button
+              type="submit"
+              size="lg"
+              disabled={!isValid || !isPriceValid || !isGameProductConsistent || isBusy}
+              aria-busy={isBusy}
+              className="w-full"
             >
-              <div className="flex items-start gap-2.5">
-                {submitFeedback.variant === 'warning' ? (
-                  <AlertTriangle
-                    className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <AlertCircle
-                    className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
-                    aria-hidden="true"
-                  />
-                )}
-                <div className="space-y-1.5">
-                  <p className="font-bold">{submitFeedback.title}</p>
+              {isBusy ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>
+                    {hasSucceeded ? 'Mengalihkan ke Pesanan...' : 'Membuat Pesanan...'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span>Lanjutkan ke Pesanan</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </>
+              )}
+            </Button>
+
+            {submitFeedback && (
+              <Alert variant={submitFeedback.variant} title={submitFeedback.title}>
+                <div className="space-y-2">
                   <p>{submitFeedback.message}</p>
                   {submitFeedback.actionHref && submitFeedback.actionLabel && (
                     <Link
                       href={submitFeedback.actionHref}
-                      className="inline-flex items-center gap-1 font-semibold underline underline-offset-2 hover:opacity-80"
+                      className="inline-flex items-center gap-1 font-semibold text-white underline underline-offset-4 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded"
                     >
                       <span>{submitFeedback.actionLabel}</span>
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   )}
                 </div>
-              </div>
-            </div>
-          )}
-        </div>
+              </Alert>
+            )}
+          </CardContent>
+        </Card>
       </aside>
     </form>
   );

@@ -6,17 +6,23 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  User as UserIcon,
-  Mail,
-  Lock,
-  ShieldCheck,
   AlertCircle,
-  CheckCircle2,
-  Loader2,
-  LogOut,
-  Send,
   ArrowLeft,
+  Loader2,
+  Lock,
+  LogOut,
+  Mail,
+  Receipt,
+  Send,
+  ShieldCheck,
+  User as UserIcon,
 } from 'lucide-react';
+import { AppShell } from '@/components/layout/app-shell';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
 import { RequireAuth } from '@/features/auth/components/auth-guard';
 import { FormField } from '@/features/auth/components/form-field';
 import { useAuth } from '@/features/auth/hooks/use-auth';
@@ -154,247 +160,237 @@ function ProfileContent() {
   }
 
   return (
-    <main className="min-h-screen bg-[#090D16] text-slate-100 py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-3xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
+    <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <div className="mb-4">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 rounded text-xs font-medium text-slate-300 transition-colors hover:text-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:text-sm"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <span>Kembali ke Katalog Game</span>
+        </Link>
+      </div>
+
+      <PageHeader
+        eyebrow="Akun Pengguna"
+        title="Profil & Keamanan Akun"
+        description="Kelola informasi akun, verifikasi email, dan kata sandi Anda."
+        className="mb-6"
+        actions={
+          <>
             <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-indigo-400 transition-colors mb-2"
+              href="/orders"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border-strong bg-surface-elevated px-4 text-xs font-semibold text-foreground transition-colors hover:border-cyan-400/50 hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Kembali ke Beranda</span>
+              <Receipt className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+              <span>Pesanan Saya</span>
             </Link>
-            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              Profil & Keamanan Akun
-            </h1>
-          </div>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            aria-busy={isLoggingOut}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 hover:border-rose-500/40 hover:text-rose-200 text-slate-200 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-          >
-            {isLoggingOut ? (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <LogOut className="w-4 h-4" aria-hidden="true" />
-            )}
-            <span>Logout</span>
-            {isLoggingOut && <span className="sr-only">Sedang memproses logout</span>}
-          </button>
-        </div>
+            <Button
+              type="button"
+              variant="destructive"
+              size="default"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              aria-busy={isLoggingOut}
+            >
+              {isLoggingOut ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>Logout</span>
+              {isLoggingOut && <span className="sr-only">Sedang memproses logout</span>}
+            </Button>
+          </>
+        }
+      />
 
+      <div className="space-y-6">
         {/* Account Summary & Email Verification */}
-        <section className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="text-lg font-semibold text-white">{user.name}</p>
-              <p className="text-sm text-slate-400">{user.email}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 capitalize">
-                {user.role}
-              </span>
-              {user.email_verified_at ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Email Terverifikasi</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-500/15 border border-amber-500/30 text-amber-300">
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  <span>Belum Terverifikasi</span>
-                </span>
-              )}
-            </div>
-          </div>
+        <Card>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400">
+                  <UserIcon className="h-6 w-6" aria-hidden="true" />
+                </div>
+                <div>
+                  <p className="text-lg font-bold text-foreground">{user.name}</p>
+                  <p className="text-sm text-muted-foreground">{user.email}</p>
+                </div>
+              </div>
 
-          {!user.email_verified_at && (
-            <div className="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p className="text-xs text-slate-400">
-                Verifikasi alamat email Anda untuk menjaga keamanan akun.
-              </p>
-              <button
-                type="button"
-                onClick={handleResendVerification}
-                disabled={resendVerificationMutation.isPending}
-                className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-200 text-xs font-semibold transition-colors disabled:opacity-50"
-              >
-                {resendVerificationMutation.isPending ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="primary" className="capitalize">
+                  {user.role}
+                </Badge>
+                {user.email_verified_at ? (
+                  <Badge variant="success">
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Email Terverifikasi</span>
+                  </Badge>
                 ) : (
-                  <Send className="w-3.5 h-3.5" />
+                  <Badge variant="warning">
+                    <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Belum Terverifikasi</span>
+                  </Badge>
                 )}
-                <span>Kirim Ulang Email Verifikasi</span>
-              </button>
+              </div>
             </div>
-          )}
 
-          {verifyMessage && (
-            <div
-              role="status"
-              className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs"
-            >
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span>{verifyMessage}</span>
-            </div>
-          )}
+            {!user.email_verified_at && (
+              <div className="flex flex-col justify-between gap-3 border-t border-border pt-4 sm:flex-row sm:items-center">
+                <p className="text-xs text-muted-foreground">
+                  Verifikasi alamat email Anda untuk menjaga keamanan akun.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="default"
+                  onClick={handleResendVerification}
+                  disabled={resendVerificationMutation.isPending}
+                  className="w-full sm:w-auto"
+                >
+                  {resendVerificationMutation.isPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Send className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                  )}
+                  <span>Kirim Ulang Email Verifikasi</span>
+                </Button>
+              </div>
+            )}
 
-          {verifyError && (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs"
-            >
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-              <span>{verifyError}</span>
-            </div>
-          )}
-        </section>
+            {verifyMessage && <Alert variant="success">{verifyMessage}</Alert>}
+            {verifyError && <Alert variant="error">{verifyError}</Alert>}
+          </CardContent>
+        </Card>
 
-        {/* Update Profile Form */}
-        <section className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6">
-          <h2 className="text-lg font-semibold text-white mb-1">Informasi Profil</h2>
-          <p className="text-xs text-slate-400 mb-5">
-            Jika Anda mengubah email, status verifikasi email akan di-reset dan perlu diverifikasi ulang.
-          </p>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
+          {/* Update Profile Form */}
+          <Card>
+            <CardContent className="space-y-5">
+              <div>
+                <h2 className="text-lg font-bold text-foreground">Informasi Profil</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Jika Anda mengubah email, status verifikasi email akan di-reset dan perlu diverifikasi ulang.
+                </p>
+              </div>
 
-          {profileError && (
-            <div
-              role="alert"
-              className="mb-4 flex items-start gap-3 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm"
-            >
-              <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
-              <span>{profileError}</span>
-            </div>
-          )}
+              {profileError && <Alert variant="error">{profileError}</Alert>}
+              {profileMessage && <Alert variant="success">{profileMessage}</Alert>}
 
-          {profileMessage && (
-            <div
-              role="status"
-              className="mb-4 flex items-start gap-3 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm"
-            >
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-              <span>{profileMessage}</span>
-            </div>
-          )}
+              <form
+                onSubmit={profileForm.handleSubmit(handleProfileSubmit)}
+                className="space-y-4"
+              >
+                <FormField
+                  id="profile-name"
+                  label="Nama Lengkap"
+                  autoComplete="name"
+                  icon={<UserIcon className="h-4 w-4" />}
+                  registration={profileForm.register('name')}
+                  error={profileForm.formState.errors.name?.message}
+                />
 
-          <form onSubmit={profileForm.handleSubmit(handleProfileSubmit)} className="space-y-4">
-            <FormField
-              id="profile-name"
-              label="Nama Lengkap"
-              autoComplete="name"
-              icon={<UserIcon className="w-4 h-4" />}
-              registration={profileForm.register('name')}
-              error={profileForm.formState.errors.name?.message}
-            />
+                <FormField
+                  id="profile-email"
+                  label="Alamat Email"
+                  type="email"
+                  autoComplete="email"
+                  icon={<Mail className="h-4 w-4" />}
+                  registration={profileForm.register('email')}
+                  error={profileForm.formState.errors.email?.message}
+                />
 
-            <FormField
-              id="profile-email"
-              label="Alamat Email"
-              type="email"
-              autoComplete="email"
-              icon={<Mail className="w-4 h-4" />}
-              registration={profileForm.register('email')}
-              error={profileForm.formState.errors.email?.message}
-            />
+                <Button
+                  type="submit"
+                  disabled={updateProfileMutation.isPending}
+                  className="w-full sm:w-auto"
+                >
+                  {updateProfileMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      <span>Menyimpan...</span>
+                    </>
+                  ) : (
+                    <span>Simpan Perubahan Profil</span>
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
 
-            <button
-              type="submit"
-              disabled={updateProfileMutation.isPending}
-              className="inline-flex items-center justify-center gap-2 bg-linear-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold py-2.5 px-5 rounded-xl text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            >
-              {updateProfileMutation.isPending ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Menyimpan...</span>
-                </>
-              ) : (
-                <span>Simpan Perubahan Profil</span>
-              )}
-            </button>
-          </form>
-        </section>
+          {/* Change Password Form */}
+          <Card>
+            <CardContent className="space-y-5">
+              <div>
+                <h2 className="text-lg font-bold text-foreground">Ubah Password</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Mengubah password akan mencabut sesi token pada perangkat lain secara otomatis.
+                </p>
+              </div>
 
-        {/* Change Password Form */}
-        <section className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6">
-          <h2 className="text-lg font-semibold text-white mb-1">Ubah Password</h2>
-          <p className="text-xs text-slate-400 mb-5">
-            Mengubah password akan mencabut sesi token pada perangkat lain secara otomatis.
-          </p>
+              {passwordError && <Alert variant="error">{passwordError}</Alert>}
+              {passwordMessage && <Alert variant="success">{passwordMessage}</Alert>}
 
-          {passwordError && (
-            <div
-              role="alert"
-              className="mb-4 flex items-start gap-3 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm"
-            >
-              <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
-              <span>{passwordError}</span>
-            </div>
-          )}
+              <form
+                onSubmit={passwordForm.handleSubmit(handlePasswordSubmit)}
+                className="space-y-4"
+              >
+                <FormField
+                  id="current_password"
+                  label="Password Saat Ini"
+                  isPassword
+                  autoComplete="current-password"
+                  placeholder="Masukkan password saat ini"
+                  icon={<Lock className="h-4 w-4" />}
+                  registration={passwordForm.register('current_password')}
+                  error={passwordForm.formState.errors.current_password?.message}
+                />
 
-          {passwordMessage && (
-            <div
-              role="status"
-              className="mb-4 flex items-start gap-3 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm"
-            >
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-              <span>{passwordMessage}</span>
-            </div>
-          )}
+                <FormField
+                  id="new_password"
+                  label="Password Baru"
+                  isPassword
+                  autoComplete="new-password"
+                  placeholder="Minimal 8 karakter"
+                  icon={<Lock className="h-4 w-4" />}
+                  registration={passwordForm.register('password')}
+                  error={passwordForm.formState.errors.password?.message}
+                />
 
-          <form onSubmit={passwordForm.handleSubmit(handlePasswordSubmit)} className="space-y-4">
-            <FormField
-              id="current_password"
-              label="Password Saat Ini"
-              isPassword
-              autoComplete="current-password"
-              placeholder="Masukkan password saat ini"
-              icon={<Lock className="w-4 h-4" />}
-              registration={passwordForm.register('current_password')}
-              error={passwordForm.formState.errors.current_password?.message}
-            />
+                <FormField
+                  id="new_password_confirmation"
+                  label="Konfirmasi Password Baru"
+                  isPassword
+                  autoComplete="new-password"
+                  placeholder="Ulangi password baru"
+                  icon={<Lock className="h-4 w-4" />}
+                  registration={passwordForm.register('password_confirmation')}
+                  error={passwordForm.formState.errors.password_confirmation?.message}
+                />
 
-            <FormField
-              id="new_password"
-              label="Password Baru"
-              isPassword
-              autoComplete="new-password"
-              placeholder="Minimal 8 karakter"
-              icon={<Lock className="w-4 h-4" />}
-              registration={passwordForm.register('password')}
-              error={passwordForm.formState.errors.password?.message}
-            />
-
-            <FormField
-              id="new_password_confirmation"
-              label="Konfirmasi Password Baru"
-              isPassword
-              autoComplete="new-password"
-              placeholder="Ulangi password baru"
-              icon={<Lock className="w-4 h-4" />}
-              registration={passwordForm.register('password_confirmation')}
-              error={passwordForm.formState.errors.password_confirmation?.message}
-            />
-
-            <button
-              type="submit"
-              disabled={changePasswordMutation.isPending}
-              className="inline-flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold py-2.5 px-5 rounded-xl text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            >
-              {changePasswordMutation.isPending ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Memperbarui Password...</span>
-                </>
-              ) : (
-                <span>Ubah Password</span>
-              )}
-            </button>
-          </form>
-        </section>
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  disabled={changePasswordMutation.isPending}
+                  className="w-full sm:w-auto"
+                >
+                  {changePasswordMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      <span>Memperbarui Password...</span>
+                    </>
+                  ) : (
+                    <span>Ubah Password</span>
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </main>
   );
@@ -403,7 +399,9 @@ function ProfileContent() {
 export default function ProfilePage() {
   return (
     <RequireAuth>
-      <ProfileContent />
+      <AppShell>
+        <ProfileContent />
+      </AppShell>
     </RequireAuth>
   );
 }

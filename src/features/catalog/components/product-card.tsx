@@ -1,6 +1,7 @@
 'use client';
 
 import { CheckCircle2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { formatRupiah, parsePrice } from '@/features/catalog/utils/format-currency';
 import type { Product } from '@/types';
 
@@ -29,37 +30,37 @@ export function ProductCard({ product, isSelected, onSelect }: ProductCardProps)
       disabled={!isPriceValid}
       aria-pressed={isPriceValid ? isSelected : undefined}
       aria-disabled={!isPriceValid}
-      className={`group flex w-full flex-col justify-between rounded-2xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+      className={`group flex h-full min-w-0 w-full flex-col justify-between rounded-2xl border p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:p-4 ${
         !isPriceValid
-          ? 'border-amber-200 bg-amber-50/40 opacity-80 cursor-not-allowed'
+          ? 'cursor-not-allowed border-amber-500/35 bg-amber-500/8 opacity-85'
           : isSelected
-            ? 'border-orange-500 bg-orange-50/70 ring-2 ring-orange-500/20 cursor-pointer'
-            : 'border-slate-200 bg-white hover:border-orange-300 hover:bg-slate-50/60 cursor-pointer'
+            ? 'cursor-pointer border-cyan-400 bg-indigo-500/15 ring-2 ring-cyan-400/25 shadow-[0_8px_24px_-10px_rgba(6,182,212,0.4)]'
+            : 'cursor-pointer border-border bg-surface hover:border-indigo-400/60 hover:bg-surface-elevated'
       }`}
     >
-      <div className="flex w-full items-start justify-between gap-2">
-        <span className="text-sm font-bold text-[#0B1736] sm:text-base">
+      <div className="flex w-full items-start justify-between gap-1.5 sm:gap-2">
+        <span className="min-w-0 line-clamp-2 break-words text-xs font-bold leading-snug text-foreground sm:text-sm md:text-base">
           {product.name}
         </span>
 
         {isPriceValid && isSelected && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-500 px-2 py-0.5 text-[11px] font-semibold text-white">
+          <Badge variant="cyan" className="shrink-0 px-1.5 py-0.5 text-[10px] sm:px-2.5 sm:text-xs">
             <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-            <span>Dipilih</span>
-          </span>
+            <span className="hidden sm:inline">Dipilih</span>
+          </Badge>
         )}
       </div>
 
-      <div className="mt-4 flex items-baseline justify-between gap-2 border-t border-slate-100 pt-3">
+      <div className="mt-3 flex w-full flex-col gap-1 border-t border-border/80 pt-2.5 sm:mt-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2 sm:pt-3">
         <span
           className={`text-sm font-extrabold sm:text-base ${
-            isPriceValid ? 'text-orange-600' : 'text-amber-700'
+            isPriceValid ? 'text-cyan-400' : 'text-amber-300'
           }`}
         >
           {formattedPrice}
         </span>
         {!isPriceValid && (
-          <span className="text-[11px] font-medium text-amber-700">
+          <span className="text-[10px] font-medium leading-tight text-amber-300 sm:text-[11px]">
             Tidak tersedia untuk checkout
           </span>
         )}

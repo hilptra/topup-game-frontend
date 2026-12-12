@@ -3,7 +3,15 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Gamepad2, Loader2, LogOut, Menu, User as UserIcon, X } from 'lucide-react';
+import {
+  Gamepad2,
+  Loader2,
+  LogOut,
+  Menu,
+  Receipt,
+  User as UserIcon,
+  X,
+} from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 
 export function Navbar() {
@@ -30,54 +38,76 @@ export function Navbar() {
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
+  const isCatalogActive = pathname === '/' || pathname.startsWith('/games');
+  const isOrdersActive = pathname.startsWith('/orders');
+  const isProfileActive = pathname === '/profile';
+
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#0B1736] text-white">
+    <header className="sticky top-0 z-40 border-b border-border/90 bg-background/90 backdrop-blur-md">
       <nav
         aria-label="Navigasi utama"
-        className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8"
+        className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
       >
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-7">
           <Link
             href="/"
             onClick={closeMobileMenu}
-            className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+            className="group flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500 text-white shadow-sm">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-indigo-500 to-violet-600 text-white shadow-[0_6px_18px_-4px_rgba(99,102,241,0.5)] transition-transform group-hover:scale-105">
               <Gamepad2 className="h-5 w-5" aria-hidden="true" />
             </span>
-            <span className="text-lg font-bold tracking-tight text-white">
-              Topup<span className="text-orange-400">Game</span>
+            <span className="text-lg font-bold tracking-tight text-foreground">
+              Topup<span className="text-cyan-400">Game</span>
             </span>
           </Link>
 
-          <div className="hidden md:flex items-center gap-1">
+          <div className="hidden items-center gap-1 md:flex">
             <Link
               href="/"
-              className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
-                pathname === '/'
-                  ? 'bg-white/10 text-white'
-                  : 'text-slate-300 hover:bg-white/5 hover:text-white'
+              className={`rounded-xl px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                isCatalogActive
+                  ? 'bg-surface-elevated text-white border border-border-strong/70'
+                  : 'text-muted-foreground hover:bg-surface hover:text-foreground'
               }`}
             >
               Katalog Game
             </Link>
+
+            {isAuthenticated && user && (
+              <Link
+                href="/orders"
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  isOrdersActive
+                    ? 'bg-surface-elevated text-white border border-border-strong/70'
+                    : 'text-muted-foreground hover:bg-surface hover:text-foreground'
+                }`}
+              >
+                <Receipt className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+                <span>Pesanan Saya</span>
+              </Link>
+            )}
           </div>
         </div>
 
         {/* Desktop Auth Actions */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden items-center gap-2.5 md:flex">
           {isLoading ? (
             <div
               aria-hidden="true"
-              className="h-9 w-36 animate-pulse rounded-lg bg-white/10"
+              className="h-9 w-40 animate-pulse rounded-xl bg-surface-elevated"
             />
           ) : isAuthenticated && user ? (
             <>
               <Link
                 href="/profile"
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/60 px-3.5 py-2 text-sm font-medium text-slate-100 transition-colors hover:border-orange-400/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  isProfileActive
+                    ? 'border-indigo-400/60 bg-indigo-500/15 text-white'
+                    : 'border-border-strong/80 bg-surface text-slate-100 hover:border-indigo-400/50 hover:bg-surface-elevated'
+                }`}
               >
-                <UserIcon className="h-4 w-4 text-orange-400" aria-hidden="true" />
+                <UserIcon className="h-4 w-4 text-indigo-400" aria-hidden="true" />
                 <span className="max-w-36 truncate">{user.name}</span>
               </Link>
               <button
@@ -85,7 +115,7 @@ export function Navbar() {
                 onClick={handleLogout}
                 disabled={isLoggingOut}
                 aria-busy={isLoggingOut}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3.5 py-2 text-sm font-medium text-slate-200 transition-colors hover:border-rose-400/60 hover:bg-rose-500/10 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border-strong/80 bg-surface px-3.5 py-2 text-sm font-medium text-slate-300 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isLoggingOut ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -99,13 +129,13 @@ export function Navbar() {
             <>
               <Link
                 href="/login"
-                className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                className="rounded-xl px-4 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-surface-elevated hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
               >
                 Masuk
               </Link>
               <Link
                 href="/register"
-                className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300"
+                className="rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_6px_18px_-4px_rgba(99,102,241,0.45)] transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
               >
                 Daftar
               </Link>
@@ -120,7 +150,7 @@ export function Navbar() {
           aria-expanded={isMobileMenuOpen}
           aria-controls="mobile-navigation"
           aria-label={isMobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-          className="inline-flex items-center justify-center rounded-lg p-2 text-slate-200 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 md:hidden"
+          className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-slate-200 transition-colors hover:bg-surface-elevated hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 md:hidden"
         >
           {isMobileMenuOpen ? (
             <X className="h-5 w-5" aria-hidden="true" />
@@ -134,34 +164,53 @@ export function Navbar() {
       {isMobileMenuOpen && (
         <div
           id="mobile-navigation"
-          className="border-t border-slate-800 bg-[#0B1736] px-4 py-4 md:hidden"
+          className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-surface px-4 py-4 md:hidden"
         >
           <div className="flex flex-col gap-2">
             <Link
               href="/"
               onClick={closeMobileMenu}
-              className={`rounded-lg px-3 py-2 text-sm font-medium ${
-                pathname === '/'
-                  ? 'bg-white/10 text-white'
-                  : 'text-slate-300 hover:bg-white/5 hover:text-white'
+              className={`flex min-h-[44px] items-center rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                isCatalogActive
+                  ? 'bg-surface-elevated text-white border border-border-strong/70'
+                  : 'text-muted-foreground hover:bg-surface-elevated hover:text-white'
               }`}
             >
               Katalog Game
             </Link>
 
+            {isAuthenticated && user && (
+              <Link
+                href="/orders"
+                onClick={closeMobileMenu}
+                className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  isOrdersActive
+                    ? 'bg-surface-elevated text-white border border-border-strong/70'
+                    : 'text-muted-foreground hover:bg-surface-elevated hover:text-white'
+                }`}
+              >
+                <Receipt className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+                <span>Pesanan Saya</span>
+              </Link>
+            )}
+
             {isLoading ? (
               <div
                 aria-hidden="true"
-                className="mt-2 h-10 w-full animate-pulse rounded-lg bg-white/10"
+                className="mt-2 h-11 w-full animate-pulse rounded-xl bg-surface-elevated"
               />
             ) : isAuthenticated && user ? (
-              <div className="mt-2 flex flex-col gap-2 border-t border-slate-800 pt-3">
+              <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
                 <Link
                   href="/profile"
                   onClick={closeMobileMenu}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2.5 text-sm font-medium text-slate-100"
+                  className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                    isProfileActive
+                      ? 'border-indigo-400/60 bg-indigo-500/15 text-white'
+                      : 'border-border-strong/80 bg-background/60 text-slate-100'
+                  }`}
                 >
-                  <UserIcon className="h-4 w-4 text-orange-400" aria-hidden="true" />
+                  <UserIcon className="h-4 w-4 shrink-0 text-indigo-400" aria-hidden="true" />
                   <span className="truncate">{user.name} (Profil)</span>
                 </Link>
                 <button
@@ -169,7 +218,7 @@ export function Navbar() {
                   onClick={handleLogout}
                   disabled={isLoggingOut}
                   aria-busy={isLoggingOut}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2.5 text-sm font-medium text-slate-200 hover:bg-rose-500/10 hover:text-rose-200 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border-strong/80 bg-background/40 px-3.5 py-2.5 text-sm font-medium text-slate-200 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isLoggingOut ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -180,18 +229,18 @@ export function Navbar() {
                 </button>
               </div>
             ) : (
-              <div className="mt-2 grid grid-cols-2 gap-2 border-t border-slate-800 pt-3">
+              <div className="mt-2 grid grid-cols-2 gap-2.5 border-t border-border pt-3">
                 <Link
                   href="/login"
                   onClick={closeMobileMenu}
-                  className="rounded-lg border border-slate-700 px-3 py-2 text-center text-sm font-medium text-slate-200 hover:bg-white/10"
+                  className="flex min-h-[44px] items-center justify-center rounded-xl border border-border-strong bg-background/50 px-3 py-2.5 text-center text-sm font-medium text-slate-200 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                 >
                   Masuk
                 </Link>
                 <Link
                   href="/register"
                   onClick={closeMobileMenu}
-                  className="rounded-lg bg-orange-500 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-orange-600"
+                  className="flex min-h-[44px] items-center justify-center rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-3 py-2.5 text-center text-sm font-semibold text-white hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                 >
                   Daftar
                 </Link>

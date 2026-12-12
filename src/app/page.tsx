@@ -1,27 +1,26 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import api from '@/lib/axios';
-
-interface Game {
-  id: number;
-  name: string;
-  slug: string;
-  thumbnail: string | null;
-  requires_server_id: boolean;
-}
+import api, { getApiErrorMessage } from '@/lib/axios';
+import type { ApiResponse, Game } from '@/types';
 
 export default function Home() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['games'],
     queryFn: async () => {
-      const response = await api.get('/games');
-      return response.data.data as Game[];
+      const response = await api.get<ApiResponse<Game[]>>('/games');
+      return response.data.data;
     },
   });
 
   if (isLoading) return <p className="p-8">Loading...</p>;
-  if (error) return <p className="p-8 text-red-500">Error: {(error as Error).message}</p>;
+  if (error) {
+    return (
+      <p className="p-8 text-red-500">
+        {getApiErrorMessage(error, 'Gagal memuat daftar game.')}
+      </p>
+    );
+  }
 
   return (
     <main className="p-8">

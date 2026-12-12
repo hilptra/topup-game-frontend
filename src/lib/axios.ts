@@ -1,20 +1,222 @@
-import axios from 'axios';
+import axios, { AxiosError, type AxiosResponse } from 'axios';
+import type { ApiErrorCode, ApiErrorResponse } from '@/types';
+
+const API_TIMEOUT_MS = 15_000;
+const TOKEN_STORAGE_KEY = 'token';
+
+export class ApiError extends Error {
+  public readonly status?: number;
+  public readonly code: ApiErrorCode;
+  public readonly errors?: Record<string, string[]>;
+  public readonly retryAfterSeconds?: number;
+
+  constructor(params: {
+    message: string;
+    code: ApiErrorCode;
+    status?: number;
+    errors?: Record<string, string[]>;
+    retryAfterSeconds?: number;
+  }) {
+    super(params.message);
+    this.name = 'ApiError';
+    this.status = params.status;
+    this.code = params.code;
+    this.errors = params.errors;
+    this.retryAfterSeconds = params.retryAfterSeconds;
+  }
+}
+
+export function isApiError(error: unknown): error is ApiError {
+  return error instanceof ApiError;
+}
+
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (isApiError(error)) {
+    return error.message;
+  }
+
+  return fallback;
+}
+
+function resolveApiBaseUrl(rawUrl: string | undefined): string | null {
+  const trimmed = rawUrl?.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  const isValidPrefix =
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('/');
+
+  if (!isValidPrefix) {
+    return null;
+  }
+
+  const withoutTrailingSlash = trimmed.replace(/\/+$/, '');
+  return withoutTrailingSlash.endsWith('/api')
+    ? withoutTrailingSlash
+    : `${withoutTrailingSlash}/api`;
+}
+
+const resolvedBaseUrl = resolveApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
+
+if (process.env.NODE_ENV === 'development' && !resolvedBaseUrl) {
+  console.warn(
+    '[axios] NEXT_PUBLIC_API_URL belum dikonfigurasi atau tidak valid. Pastikan URL backend Laravel (mis. http://127.0.0.1:8000/api) terpasang.'
+  );
+}
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL,
+  baseURL: resolvedBaseUrl ?? undefined,
+  timeout: API_TIMEOUT_MS,
   headers: {
     Accept: 'application/json',
   },
 });
 
 api.interceptors.request.use((config) => {
+  if (!config.baseURL) {
+    return Promise.reject(
+      new ApiError({
+        code: 'CONFIGURATION_ERROR',
+        message: 'Konfigurasi layanan API tidak valid. Silakan hubungi administrator.',
+      })
+    );
+  }
+
+  // Note: Bearer token is stored in localStorage to match Sanctum PAT auth.
+  // Avoid any unsafe HTML injection (XSS) anywhere in the client, as scripts in
+  // the same origin can read localStorage.
   if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
   }
+
   return config;
 });
+
+function parseRetryAfterSeconds(headers: AxiosResponse['headers'] | undefined): number | undefined {
+  const raw = headers?.['retry-after'];
+  if (raw === undefined || raw === null) {
+    return undefined;
+  }
+
+  const parsed = Number.parseInt(String(raw), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+function normalizeAxiosError(error: AxiosError<Partial<ApiErrorResponse>>): ApiError {
+  if (error.code === 'ECONNABORTED') {
+    return new ApiError({
+      code: 'TIMEOUT',
+      message: 'Permintaan memakan waktu terlalu lama. Silakan coba lagi.',
+    });
+  }
+
+  const response = error.response;
+  if (!response) {
+    return new ApiError({
+      code: 'NETWORK_ERROR',
+      message: 'Gagal terhubung ke server. Periksa koneksi internet Anda dan coba lagi.',
+    });
+  }
+
+  const status = response.status;
+  const serverMessage =
+    typeof response.data?.message === 'string' && response.data.message.trim().length > 0
+      ? response.data.message.trim()
+      : undefined;
+
+  if (status === 401) {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+
+    return new ApiError({
+      status,
+      code: 'UNAUTHORIZED',
+      message: serverMessage ?? 'Sesi Anda telah berakhir. Silakan masuk kembali.',
+    });
+  }
+
+  if (status === 403) {
+    return new ApiError({
+      status,
+      code: 'FORBIDDEN',
+      message: serverMessage ?? 'Anda tidak memiliki izin untuk mengakses data ini.',
+    });
+  }
+
+  if (status === 404) {
+    return new ApiError({
+      status,
+      code: 'NOT_FOUND',
+      message: serverMessage ?? 'Data yang diminta tidak ditemukan.',
+    });
+  }
+
+  if (status === 409) {
+    return new ApiError({
+      status,
+      code: 'CONFLICT',
+      message: serverMessage ?? 'Permintaan sedang diproses. Silakan coba beberapa saat lagi.',
+    });
+  }
+
+  if (status === 422) {
+    return new ApiError({
+      status,
+      code: 'VALIDATION_ERROR',
+      message: serverMessage ?? 'Data yang dimasukkan tidak valid. Silakan periksa kembali.',
+      errors: response.data?.errors,
+    });
+  }
+
+  if (status === 429) {
+    return new ApiError({
+      status,
+      code: 'RATE_LIMITED',
+      message: serverMessage ?? 'Terlalu banyak permintaan. Silakan tunggu sebentar sebelum mencoba lagi.',
+      retryAfterSeconds: parseRetryAfterSeconds(response.headers),
+    });
+  }
+
+  if (status >= 500) {
+    return new ApiError({
+      status,
+      code: 'SERVER_ERROR',
+      message: 'Terjadi gangguan pada server. Silakan coba beberapa saat lagi.',
+    });
+  }
+
+  return new ApiError({
+    status,
+    code: 'UNKNOWN_ERROR',
+    message: serverMessage ?? 'Terjadi kesalahan saat memproses permintaan.',
+  });
+}
+
+api.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (isApiError(error)) {
+      return Promise.reject(error);
+    }
+
+    if (axios.isAxiosError<Partial<ApiErrorResponse>>(error)) {
+      return Promise.reject(normalizeAxiosError(error));
+    }
+
+    return Promise.reject(
+      new ApiError({
+        code: 'UNKNOWN_ERROR',
+        message: 'Terjadi kesalahan tidak terduga. Silakan coba beberapa saat lagi.',
+      })
+    );
+  }
+);
 
 export default api;

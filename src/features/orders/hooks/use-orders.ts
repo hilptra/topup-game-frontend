@@ -48,19 +48,6 @@ export function useOrdersQuery(params?: OrdersQueryParams) {
   });
 }
 
-export function useOrderDetailQuery(orderId: number | null) {
-  const isValidOrderId =
-    orderId !== null && Number.isInteger(orderId) && orderId > 0;
-
-  return useQuery<Order>({
-    queryKey: isValidOrderId
-      ? queryKeys.private.orderDetail(orderId)
-      : queryKeys.private.invalidOrderDetail(),
-    queryFn: () => orderService.getOrderById(orderId as number),
-    enabled: isValidOrderId,
-  });
-}
-
 export interface UseOrderDetailWithPollingOptions {
   includePendingPayment?: boolean;
 }

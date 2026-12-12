@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import {
   Gamepad2,
   Loader2,
@@ -12,16 +12,17 @@ import {
   User as UserIcon,
   X,
 } from 'lucide-react';
-import { useAuth } from '@/features/auth/hooks/use-auth';
+import { useAuth, useLogoutAction } from '@/features/auth/hooks/use-auth';
 
 export function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
-  const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const mobileToggleRef = useRef<HTMLButtonElement>(null);
+
+  const closeMobileMenu = useCallback(() => setIsMobileMenuOpen(false), []);
+  const { isLoggingOut, handleLogout } = useLogoutAction(closeMobileMenu);
 
   useEffect(() => {
     if (!isMobileMenuOpen) {
@@ -54,23 +55,6 @@ export function Navbar() {
       document.removeEventListener('pointerdown', handlePointerDown);
     };
   }, [isMobileMenuOpen]);
-
-  const handleLogout = async () => {
-    if (isLoggingOut) {
-      return;
-    }
-
-    setIsLoggingOut(true);
-    try {
-      await logout();
-      setIsMobileMenuOpen(false);
-      router.replace('/login');
-    } finally {
-      setIsLoggingOut(false);
-    }
-  };
-
-  const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
   const isCatalogActive = pathname === '/' || pathname.startsWith('/games');
   const isOrdersActive = pathname.startsWith('/orders');

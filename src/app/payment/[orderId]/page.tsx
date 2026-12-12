@@ -45,25 +45,7 @@ import {
 import { getApiErrorMessage, isApiError } from '@/lib/axios';
 import { getSafeRedirectPath } from '@/lib/form-errors';
 import { queryKeys } from '@/lib/query-keys';
-
-const POSITIVE_INT_REGEX = /^[1-9]\d*$/;
-
-function parsePositiveOrderId(rawOrderId: string | string[] | undefined): number | null {
-  if (typeof rawOrderId !== 'string') {
-    if (Array.isArray(rawOrderId) && rawOrderId.length === 1) {
-      return parsePositiveOrderId(rawOrderId[0]);
-    }
-    return null;
-  }
-
-  const trimmed = rawOrderId.trim();
-  if (!POSITIVE_INT_REGEX.test(trimmed)) {
-    return null;
-  }
-
-  const parsed = Number(trimmed);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
+import { parsePositiveIntParam } from '@/lib/utils';
 
 type PaymentFlowStatus = 'idle' | 'loading_snap' | 'creating_payment' | 'snap_open';
 
@@ -74,7 +56,7 @@ function PaymentPageContent() {
   const pathname = usePathname();
   const queryClient = useQueryClient();
 
-  const orderId = parsePositiveOrderId(params?.orderId);
+  const orderId = parsePositiveIntParam(params?.orderId);
   const gameSlug = searchParams.get('game')?.trim() ?? '';
   const midtransClientKey = getMidtransClientKey();
 

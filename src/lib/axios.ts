@@ -121,8 +121,24 @@ function parseRetryAfterSeconds(headers: AxiosResponse['headers'] | undefined): 
   return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
 
+const UNSAFE_ERROR_PATTERNS =
+  /(sqlstate|queryexception|pdoexception|stack trace|fatal error|bearer\s+[a-z0-9._|-]+|[a-z]:\\|\/var\/www\/|\/home\/)/i;
+
+function sanitizeServerErrorMessage(rawMessage: unknown): string | undefined {
+  if (typeof rawMessage !== 'string') {
+    return undefined;
+  }
+
+  const trimmed = rawMessage.trim();
+  if (!trimmed || trimmed.length > 240 || UNSAFE_ERROR_PATTERNS.test(trimmed)) {
+    return undefined;
+  }
+
+  return trimmed;
+}
+
 function normalizeAxiosError(error: AxiosError<Partial<ApiErrorResponse>>): ApiError {
-  if (error.code === 'ECONNABORTED') {
+  if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
     return new ApiError({
       code: 'TIMEOUT',
       message: 'Permintaan memakan waktu terlalu lama. Silakan coba lagi.',
@@ -138,10 +154,7 @@ function normalizeAxiosError(error: AxiosError<Partial<ApiErrorResponse>>): ApiE
   }
 
   const status = response.status;
-  const serverMessage =
-    typeof response.data?.message === 'string' && response.data.message.trim().length > 0
-      ? response.data.message.trim()
-      : undefined;
+  const serverMessage = sanitizeServerErrorMessage(response.data?.message);
 
   if (status === 401) {
     const sentAuth = extractAuthorizationHeader(error.config?.headers);

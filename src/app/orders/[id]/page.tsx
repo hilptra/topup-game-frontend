@@ -35,24 +35,8 @@ import {
   isPaidButFulfillmentFailed,
 } from '@/features/orders/utils/order-display';
 import { getApiErrorMessage, isApiError } from '@/lib/axios';
+import { parsePositiveIntParam } from '@/lib/utils';
 import type { Order } from '@/types';
-
-const POSITIVE_INT_REGEX = /^[1-9]\d*$/;
-
-function parsePositiveOrderId(rawId: string | string[] | undefined): number | null {
-  const single = Array.isArray(rawId) ? rawId[0] : rawId;
-  if (!single) {
-    return null;
-  }
-
-  const trimmed = single.trim();
-  if (!POSITIVE_INT_REGEX.test(trimmed)) {
-    return null;
-  }
-
-  const parsed = Number(trimmed);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
 
 type TimelineStepState = 'completed' | 'current' | 'failed' | 'waiting';
 
@@ -269,7 +253,7 @@ function OrderConfirmationContent() {
   const params = useParams();
   const searchParams = useSearchParams();
 
-  const orderId = parsePositiveOrderId(params?.id);
+  const orderId = parsePositiveIntParam(params?.id);
   const gameSlug = searchParams.get('game')?.trim() ?? '';
 
   const {

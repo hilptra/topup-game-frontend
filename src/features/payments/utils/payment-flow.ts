@@ -177,11 +177,20 @@ export function getNonPayableOrderCopy(
     };
   }
 
+  if (order.status === 'expired') {
+    return {
+      variant: 'warning',
+      title: 'Pesanan Telah Kedaluwarsa',
+      description:
+        order.failure_message ??
+        'Batas waktu pembayaran pesanan ini telah berakhir. Silakan buat pesanan baru dari katalog.',
+    };
+  }
+
   return {
-    variant: 'warning',
-    title: 'Pesanan Telah Kedaluwarsa',
+    variant: 'info',
+    title: 'Status Pesanan Sedang Diperiksa',
     description:
-      order.failure_message ??
-      'Batas waktu pembayaran pesanan ini telah berakhir. Silakan buat pesanan baru dari katalog.',
+      'Status pesanan saat ini belum memungkinkan pembayaran baru. Silakan periksa detail pesanan atau muat ulang beberapa saat lagi.',
   };
 }

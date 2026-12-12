@@ -48,12 +48,14 @@ export const ORDER_STATUS_META: Record<OrderStatus, OrderStatusMeta> = {
 };
 
 export function getOrderStatusMeta(status: OrderStatus): OrderStatusMeta {
-  return (
-    ORDER_STATUS_META[status] ?? {
-      label: status,
-      badgeVariant: 'neutral',
-    }
-  );
+  if (Object.hasOwn(ORDER_STATUS_META, status)) {
+    return ORDER_STATUS_META[status];
+  }
+
+  return {
+    label: 'Status Dalam Peninjauan',
+    badgeVariant: 'neutral',
+  };
 }
 
 const PAYMENT_STATUS_META: Record<PaymentStatus, OrderSubsystemStatusMeta> = {
@@ -125,8 +127,16 @@ const TOP_UP_STATUS_META: Record<TopUpStatus, OrderSubsystemStatusMeta> = {
 export function getPaymentStatusMeta(
   order: Pick<Order, 'status' | 'payment_status'>
 ): OrderSubsystemStatusMeta {
-  if (order.payment_status && PAYMENT_STATUS_META[order.payment_status]) {
-    return PAYMENT_STATUS_META[order.payment_status];
+  if (order.payment_status) {
+    if (Object.hasOwn(PAYMENT_STATUS_META, order.payment_status)) {
+      return PAYMENT_STATUS_META[order.payment_status];
+    }
+
+    return {
+      label: 'Status Pembayaran Diperiksa',
+      description: 'Status pembayaran sedang diperiksa oleh sistem.',
+      badgeVariant: 'neutral',
+    };
   }
 
   if (order.status === 'paid' || order.status === 'processing' || order.status === 'success') {
@@ -155,8 +165,16 @@ export function getPaymentStatusMeta(
 export function getTopUpStatusMeta(
   order: Pick<Order, 'status' | 'payment_status' | 'top_up_status'>
 ): OrderSubsystemStatusMeta {
-  if (order.top_up_status && TOP_UP_STATUS_META[order.top_up_status]) {
-    return TOP_UP_STATUS_META[order.top_up_status];
+  if (order.top_up_status) {
+    if (Object.hasOwn(TOP_UP_STATUS_META, order.top_up_status)) {
+      return TOP_UP_STATUS_META[order.top_up_status];
+    }
+
+    return {
+      label: 'Status Top-Up Diperiksa',
+      description: 'Status pengiriman top-up sedang diperiksa oleh sistem.',
+      badgeVariant: 'neutral',
+    };
   }
 
   if (order.status === 'success') {

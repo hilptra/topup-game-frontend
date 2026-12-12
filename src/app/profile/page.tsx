@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -25,7 +24,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { RequireAuth } from '@/features/auth/components/auth-guard';
 import { FormField } from '@/features/auth/components/form-field';
-import { useAuth } from '@/features/auth/hooks/use-auth';
+import { useAuth, useLogoutAction } from '@/features/auth/hooks/use-auth';
 import {
   useChangePassword,
   useResendVerification,
@@ -41,8 +40,8 @@ import { getApiErrorMessage } from '@/lib/axios';
 import { extractFormError } from '@/lib/form-errors';
 
 function ProfileContent() {
-  const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const { isLoggingOut, handleLogout } = useLogoutAction();
   const updateProfileMutation = useUpdateProfile();
   const changePasswordMutation = useChangePassword();
   const resendVerificationMutation = useResendVerification();
@@ -53,7 +52,6 @@ function ProfileContent() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const profileForm = useForm<UpdateProfileInput>({
     resolver: zodResolver(updateProfileSchema),
@@ -138,20 +136,6 @@ function ProfileContent() {
       setVerifyError(
         getApiErrorMessage(err, 'Gagal mengirim ulang email verifikasi. Silakan coba lagi.')
       );
-    }
-  };
-
-  const handleLogout = async () => {
-    if (isLoggingOut) {
-      return;
-    }
-
-    setIsLoggingOut(true);
-    try {
-      await logout();
-      router.replace('/login');
-    } finally {
-      setIsLoggingOut(false);
     }
   };
 

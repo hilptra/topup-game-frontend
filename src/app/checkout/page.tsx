@@ -17,22 +17,7 @@ import { useGameDetailQuery } from '@/features/catalog/hooks/use-catalog';
 import { parsePrice } from '@/features/catalog/utils/format-currency';
 import { CheckoutForm } from '@/features/orders/components/checkout-form';
 import { isApiError } from '@/lib/axios';
-
-const POSITIVE_INT_REGEX = /^[1-9]\d*$/;
-
-function parsePositiveProductId(rawProduct: string | null): number | null {
-  if (!rawProduct) {
-    return null;
-  }
-
-  const trimmed = rawProduct.trim();
-  if (!POSITIVE_INT_REGEX.test(trimmed)) {
-    return null;
-  }
-
-  const parsed = Number(trimmed);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
+import { parsePositiveIntParam } from '@/lib/utils';
 
 function InvalidCheckoutState({
   title,
@@ -68,7 +53,7 @@ function InvalidCheckoutState({
 function CheckoutPageContent() {
   const searchParams = useSearchParams();
   const gameSlug = searchParams.get('game')?.trim() ?? '';
-  const productId = parsePositiveProductId(searchParams.get('product'));
+  const productId = parsePositiveIntParam(searchParams.get('product'));
 
   const hasValidParams = gameSlug.length > 0 && productId !== null;
 

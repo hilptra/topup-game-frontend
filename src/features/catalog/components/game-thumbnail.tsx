@@ -56,31 +56,37 @@ export function GameThumbnail({
   thumbnail,
   sizes = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw',
 }: GameThumbnailProps) {
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const thumbnailInfo = getThumbnailInfo(thumbnail);
-  const showImage = thumbnailInfo.type !== 'none' && !imageFailed && thumbnailInfo.src;
+  const currentSrc = thumbnailInfo.src ?? null;
+  const showImage =
+    thumbnailInfo.type !== 'none' &&
+    currentSrc !== null &&
+    failedSrc !== currentSrc;
 
-  if (showImage && thumbnailInfo.type === 'local') {
+  if (showImage && thumbnailInfo.type === 'local' && currentSrc) {
     return (
       <Image
-        src={thumbnailInfo.src!}
+        key={currentSrc}
+        src={currentSrc}
         alt={name}
         fill
         sizes={sizes}
-        onError={() => setImageFailed(true)}
+        onError={() => setFailedSrc(currentSrc)}
         className="object-cover"
       />
     );
   }
 
-  if (showImage && thumbnailInfo.type === 'external') {
+  if (showImage && thumbnailInfo.type === 'external' && currentSrc) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={thumbnailInfo.src}
+        key={currentSrc}
+        src={currentSrc}
         alt={name}
         loading="lazy"
-        onError={() => setImageFailed(true)}
+        onError={() => setFailedSrc(currentSrc)}
         className="h-full w-full object-cover"
       />
     );

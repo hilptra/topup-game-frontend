@@ -24,6 +24,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatePanel } from '@/components/ui/state-panel';
 import { RequireAuth } from '@/features/auth/components/auth-guard';
+import { GameThumbnail } from '@/features/catalog/components/game-thumbnail';
+import { useGameDetailQuery } from '@/features/catalog/hooks/use-catalog';
 import { formatRupiah } from '@/features/catalog/utils/format-currency';
 import { OrderStatusBreakdown } from '@/features/orders/components/order-status-breakdown';
 import { useOrderDetailWithPolling } from '@/features/orders/hooks/use-orders';
@@ -89,6 +91,8 @@ function PaymentPageContent() {
   } = useOrderDetailWithPolling(orderId, {
     includePendingPayment: true,
   });
+
+  const { data: game } = useGameDetailQuery(gameSlug);
 
   const createPaymentMutation = useCreatePaymentMutation();
   const isPayingRef = useRef(false);
@@ -466,8 +470,14 @@ function PaymentPageContent() {
           ? 'Jendela Pembayaran Terbuka...'
           : 'Bayar Sekarang';
 
+  const showMobileStickyPayCta = isPayable && flowStatus !== 'snap_open';
+
   return (
-    <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+    <main
+      className={`mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 ${
+        showMobileStickyPayCta ? 'pb-28 md:pb-10' : ''
+      }`}
+    >
       <nav
         aria-label="Navigasi pembayaran"
         className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6"
@@ -517,7 +527,34 @@ function PaymentPageContent() {
 
             <OrderStatusBreakdown order={order} />
 
+            {game && (
+              <div className="flex items-center gap-3 rounded-xl border border-border bg-background/60 p-3">
+                <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-border bg-background">
+                  <GameThumbnail
+                    name={game.name}
+                    thumbnail={game.thumbnail}
+                    sizes="64px"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-muted-foreground">Game</p>
+                  <p className="truncate text-sm font-bold text-foreground">
+                    {game.name}
+                  </p>
+                </div>
+              </div>
+            )}
+
             <dl className="space-y-3 border-b border-border pb-5 text-sm">
+              {!game && (
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="shrink-0 text-muted-foreground">Game</dt>
+                  <dd className="min-w-0 wrap-break-word text-right font-medium text-slate-300">
+                    Top-Up Game (sesuai produk)
+                  </dd>
+                </div>
+              )}
+
               <div className="flex items-start justify-between gap-3">
                 <dt className="shrink-0 text-muted-foreground">Produk</dt>
                 <dd className="min-w-0 wrap-break-word text-right font-semibold text-foreground">
@@ -557,6 +594,7 @@ function PaymentPageContent() {
             {isPollingActive && (
               <div
                 role="status"
+                aria-live="polite"
                 className="flex items-center gap-2 rounded-xl border border-cyan-500/25 bg-cyan-500/10 px-3.5 py-2.5 text-xs text-cyan-200"
               >
                 <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-cyan-400" aria-hidden="true" />
@@ -680,7 +718,11 @@ function PaymentPageContent() {
                     onClick={handlePayClick}
                     disabled={!midtransClientKey || isActionBusy}
                     aria-busy={isActionBusy}
-                    className="flex-1"
+                    className={
+                      showMobileStickyPayCta
+                        ? 'hidden flex-1 md:inline-flex'
+                        : 'flex-1'
+                    }
                   >
                     {isActionBusy ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -721,6 +763,40 @@ function PaymentPageContent() {
           </CardContent>
         </Card>
       </div>
+
+      {showMobileStickyPayCta && (
+        <div
+          role="region"
+          aria-label="Aksi pembayaran pesanan"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border-strong bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md shadow-elevated md:hidden"
+        >
+          <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-xs text-muted-foreground">
+                Total Pembayaran
+              </p>
+              <p className="text-sm font-extrabold text-cyan-400">
+                {formatRupiah(order.price)}
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="default"
+              onClick={handlePayClick}
+              disabled={!midtransClientKey || isActionBusy}
+              aria-busy={isActionBusy}
+              className="shrink-0"
+            >
+              {isActionBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <CreditCard className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>{buttonLabel}</span>
+            </Button>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

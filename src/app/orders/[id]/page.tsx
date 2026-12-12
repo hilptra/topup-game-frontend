@@ -392,8 +392,14 @@ function OrderConfirmationContent() {
   const failureNotice = getOrderFailureNotice(order);
   const formattedCreatedAt = formatOrderTimestamp(order.created_at);
 
+  const hasPendingStickyCta = order.status === 'pending';
+
   return (
-    <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+    <main
+      className={`mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 ${
+        hasPendingStickyCta ? 'pb-28 md:pb-10' : ''
+      }`}
+    >
       <nav
         aria-label="Navigasi konfirmasi pesanan"
         className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6"
@@ -467,6 +473,7 @@ function OrderConfirmationContent() {
             {isPollingActive && (
               <div
                 role="status"
+                aria-live="polite"
                 className="flex items-center gap-2 rounded-xl border border-cyan-500/25 bg-cyan-500/10 px-3.5 py-2.5 text-xs text-cyan-200"
               >
                 <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-cyan-400" aria-hidden="true" />
@@ -523,11 +530,11 @@ function OrderConfirmationContent() {
                 </dd>
               </div>
 
-              {!game && gameSlug && (
+              {!game && (
                 <div className="flex items-start justify-between gap-3">
                   <dt className="shrink-0 text-muted-foreground">Game</dt>
-                  <dd className="min-w-0 wrap-break-word text-right font-medium text-slate-200">
-                    {gameSlug}
+                  <dd className="min-w-0 wrap-break-word text-right font-medium text-slate-300">
+                    Top-Up Game (sesuai produk)
                   </dd>
                 </div>
               )}
@@ -597,7 +604,7 @@ function OrderConfirmationContent() {
               {order.status === 'pending' && (
                 <Link
                   href={buildPostOrderPaymentUrl(order.id, gameSlug)}
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                  className="hidden min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 md:inline-flex"
                 >
                   <CreditCard className="h-4 w-4" aria-hidden="true" />
                   <span>Lanjutkan ke Pembayaran</span>
@@ -624,6 +631,32 @@ function OrderConfirmationContent() {
           </CardContent>
         </Card>
       </div>
+
+      {hasPendingStickyCta && (
+        <div
+          role="region"
+          aria-label="Aksi pembayaran pesanan"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border-strong bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md shadow-elevated md:hidden"
+        >
+          <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-xs text-muted-foreground">
+                Total Pembayaran
+              </p>
+              <p className="text-sm font-extrabold text-cyan-400">
+                {formatRupiah(order.price)}
+              </p>
+            </div>
+            <Link
+              href={buildPostOrderPaymentUrl(order.id, gameSlug)}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            >
+              <CreditCard className="h-4 w-4" aria-hidden="true" />
+              <span>Lanjutkan Bayar</span>
+            </Link>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

@@ -28,6 +28,7 @@ export function FormField({
 }: FormFieldProps) {
   const [visible, setVisible] = useState(false);
   const resolvedType = isPassword ? (visible ? 'text' : 'password') : type;
+  const errorId = `${id}-error`;
 
   return (
     <div className="space-y-1.5">
@@ -52,6 +53,7 @@ export function FormField({
           id={id}
           type={resolvedType}
           aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : undefined}
           {...registration}
           {...inputProps}
           className={`pl-10 ${isPassword ? 'pr-10' : 'pr-4'}`}
@@ -60,6 +62,7 @@ export function FormField({
           <button
             type="button"
             onClick={() => setVisible((prev) => !prev)}
+            aria-pressed={visible}
             aria-label={visible ? `Sembunyikan ${label}` : `Tampilkan ${label}`}
             className="absolute inset-y-0 right-0 flex cursor-pointer items-center rounded-r-xl pr-3.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
@@ -73,7 +76,7 @@ export function FormField({
       </div>
 
       {error && (
-        <p role="alert" className="mt-1 text-xs text-rose-400">
+        <p id={errorId} role="alert" className="mt-1 text-xs text-rose-400">
           {error}
         </p>
       )}

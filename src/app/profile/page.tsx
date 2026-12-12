@@ -241,16 +241,22 @@ function ProfileContent() {
 
             {!user.email_verified_at && (
               <div className="flex flex-col justify-between gap-3 border-t border-border pt-4 sm:flex-row sm:items-center">
-                <p className="text-xs text-muted-foreground">
-                  Verifikasi alamat email Anda untuk menjaga keamanan akun.
-                </p>
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold text-amber-200">
+                    Alamat email Anda belum terverifikasi.
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Periksa kotak masuk atau folder spam pada email <span className="font-medium text-slate-200">{user.email}</span> untuk tautan verifikasi, atau kirim ulang di sini.
+                  </p>
+                </div>
                 <Button
                   type="button"
                   variant="outline"
                   size="default"
                   onClick={handleResendVerification}
                   disabled={resendVerificationMutation.isPending}
-                  className="w-full sm:w-auto"
+                  aria-busy={resendVerificationMutation.isPending}
+                  className="w-full shrink-0 sm:w-auto"
                 >
                   {resendVerificationMutation.isPending ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

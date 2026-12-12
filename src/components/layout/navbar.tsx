@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -20,6 +20,40 @@ export function Navbar() {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const mobileToggleRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMobileMenuOpen(false);
+        mobileToggleRef.current?.focus();
+      }
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (
+        headerRef.current &&
+        target instanceof Node &&
+        !headerRef.current.contains(target)
+      ) {
+        setIsMobileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [isMobileMenuOpen]);
 
   const handleLogout = async () => {
     if (isLoggingOut) {
@@ -43,7 +77,10 @@ export function Navbar() {
   const isProfileActive = pathname === '/profile';
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/90 bg-background/90 backdrop-blur-md">
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-40 border-b border-border/90 bg-background/90 backdrop-blur-md"
+    >
       <nav
         aria-label="Navigasi utama"
         className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
@@ -65,6 +102,7 @@ export function Navbar() {
           <div className="hidden items-center gap-1 md:flex">
             <Link
               href="/"
+              aria-current={isCatalogActive ? 'page' : undefined}
               className={`rounded-xl px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                 isCatalogActive
                   ? 'bg-surface-elevated text-white border border-border-strong/70'
@@ -77,6 +115,7 @@ export function Navbar() {
             {isAuthenticated && user && (
               <Link
                 href="/orders"
+                aria-current={isOrdersActive ? 'page' : undefined}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                   isOrdersActive
                     ? 'bg-surface-elevated text-white border border-border-strong/70'
@@ -101,6 +140,7 @@ export function Navbar() {
             <>
               <Link
                 href="/profile"
+                aria-current={isProfileActive ? 'page' : undefined}
                 className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                   isProfileActive
                     ? 'border-indigo-400/60 bg-indigo-500/15 text-white'
@@ -145,10 +185,12 @@ export function Navbar() {
 
         {/* Mobile Menu Toggle */}
         <button
+          ref={mobileToggleRef}
           type="button"
           onClick={() => setIsMobileMenuOpen((prev) => !prev)}
           aria-expanded={isMobileMenuOpen}
           aria-controls="mobile-navigation"
+          aria-haspopup="true"
           aria-label={isMobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
           className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-slate-200 transition-colors hover:bg-surface-elevated hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 md:hidden"
         >
@@ -170,6 +212,7 @@ export function Navbar() {
             <Link
               href="/"
               onClick={closeMobileMenu}
+              aria-current={isCatalogActive ? 'page' : undefined}
               className={`flex min-h-11 items-center rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                 isCatalogActive
                   ? 'bg-surface-elevated text-white border border-border-strong/70'
@@ -183,6 +226,7 @@ export function Navbar() {
               <Link
                 href="/orders"
                 onClick={closeMobileMenu}
+                aria-current={isOrdersActive ? 'page' : undefined}
                 className={`flex min-h-11 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                   isOrdersActive
                     ? 'bg-surface-elevated text-white border border-border-strong/70'
@@ -204,6 +248,7 @@ export function Navbar() {
                 <Link
                   href="/profile"
                   onClick={closeMobileMenu}
+                  aria-current={isProfileActive ? 'page' : undefined}
                   className={`flex min-h-11 items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                     isProfileActive
                       ? 'border-indigo-400/60 bg-indigo-500/15 text-white'

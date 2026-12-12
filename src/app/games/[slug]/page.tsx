@@ -158,7 +158,11 @@ function GameDetailContent({ slug }: { slug: string }) {
   };
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+    <main
+      className={`mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 ${
+        selectedProduct ? 'pb-28 lg:pb-10' : ''
+      }`}
+    >
       <nav aria-label="Breadcrumb" className="mb-4 sm:mb-6">
         <ol className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground sm:text-sm">
           <li>
@@ -278,7 +282,7 @@ function GameDetailContent({ slug }: { slug: string }) {
                           type="button"
                           onClick={() => setSearchTerm('')}
                           aria-label="Hapus pencarian"
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-lg p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                          className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                         >
                           <X className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -369,7 +373,9 @@ function GameDetailContent({ slug }: { slug: string }) {
                     size="lg"
                     onClick={handleContinue}
                     disabled={!selectedProduct}
-                    className="w-full"
+                    className={
+                      selectedProduct ? 'hidden w-full lg:inline-flex' : 'w-full'
+                    }
                   >
                     <span>Lanjutkan ke Checkout</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -377,6 +383,34 @@ function GameDetailContent({ slug }: { slug: string }) {
                 </CardContent>
               </Card>
             </aside>
+          </div>
+        </div>
+      )}
+
+      {selectedProduct && game && (
+        <div
+          role="region"
+          aria-label="Aksi cepat checkout produk dipilih"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border-strong bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md shadow-elevated lg:hidden"
+        >
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-foreground">
+                {selectedProduct.name}
+              </p>
+              <p className="text-sm font-extrabold text-cyan-400">
+                {formatRupiah(selectedProduct.price)}
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="default"
+              onClick={handleContinue}
+              className="shrink-0"
+            >
+              <span>Lanjutkan</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
           </div>
         </div>
       )}

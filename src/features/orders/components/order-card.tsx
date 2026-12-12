@@ -23,6 +23,7 @@ export function OrderCard({ order }: OrderCardProps) {
   return (
     <Link
       href={`/orders/${encodeURIComponent(String(order.id))}`}
+      aria-label={`Pesanan ${order.order_number}, ${order.product_name}, Pembayaran ${paymentMeta.label}, Top-Up ${topUpMeta.label}`}
       className="group block min-w-0 rounded-2xl border border-border bg-surface p-3.5 shadow-card transition-all hover:border-indigo-400/60 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/80 pb-3 sm:pb-4">

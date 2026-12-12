@@ -366,12 +366,13 @@ export function CheckoutForm({ game, product }: CheckoutFormProps) {
                   disabled={isBusy}
                   placeholder="Contoh: 123456789"
                   aria-invalid={Boolean(errors.game_account_id)}
+                  aria-describedby={errors.game_account_id ? 'game_account_id-error' : undefined}
                   {...register('game_account_id', {
                     onChange: resetPreviewStates,
                   })}
                 />
                 {errors.game_account_id && (
-                  <p role="alert" className="mt-1.5 text-xs text-rose-400">
+                  <p id="game_account_id-error" role="alert" className="mt-1.5 text-xs text-rose-400">
                     {errors.game_account_id.message}
                   </p>
                 )}
@@ -392,12 +393,13 @@ export function CheckoutForm({ game, product }: CheckoutFormProps) {
                     disabled={isBusy}
                     placeholder="Contoh: 2001"
                     aria-invalid={Boolean(errors.game_server_id)}
+                    aria-describedby={errors.game_server_id ? 'game_server_id-error' : undefined}
                     {...register('game_server_id', {
                       onChange: resetPreviewStates,
                     })}
                   />
                   {errors.game_server_id && (
-                    <p role="alert" className="mt-1.5 text-xs text-rose-400">
+                    <p id="game_server_id-error" role="alert" className="mt-1.5 text-xs text-rose-400">
                       {errors.game_server_id.message}
                     </p>
                   )}

@@ -39,7 +39,7 @@ export function ProductCard({ product, isSelected, onSelect }: ProductCardProps)
       }`}
     >
       <div className="flex w-full items-start justify-between gap-1.5 sm:gap-2">
-        <span className="min-w-0 line-clamp-2 break-words text-xs font-bold leading-snug text-foreground sm:text-sm md:text-base">
+        <span className="min-w-0 line-clamp-2 wrap-break-word text-xs font-bold leading-snug text-foreground sm:text-sm md:text-base">
           {product.name}
         </span>
 

@@ -44,7 +44,7 @@ export function StatePanel({
     <div
       role={role}
       className={cn(
-        'mx-auto max-w-lg rounded-2xl border p-8 text-center shadow-[var(--shadow-card)]',
+        'mx-auto max-w-lg rounded-2xl border p-8 text-center shadow-card',
         styles.border,
         className
       )}

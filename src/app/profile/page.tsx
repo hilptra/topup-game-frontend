@@ -180,7 +180,7 @@ function ProfileContent() {
           <>
             <Link
               href="/orders"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border-strong bg-surface-elevated px-4 text-xs font-semibold text-foreground transition-colors hover:border-cyan-400/50 hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-strong bg-surface-elevated px-4 text-xs font-semibold text-foreground transition-colors hover:border-cyan-400/50 hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
               <Receipt className="h-4 w-4 text-cyan-400" aria-hidden="true" />
               <span>Pesanan Saya</span>

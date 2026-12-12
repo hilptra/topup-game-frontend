@@ -170,7 +170,7 @@ export function Navbar() {
             <Link
               href="/"
               onClick={closeMobileMenu}
-              className={`flex min-h-[44px] items-center rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+              className={`flex min-h-11 items-center rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                 isCatalogActive
                   ? 'bg-surface-elevated text-white border border-border-strong/70'
                   : 'text-muted-foreground hover:bg-surface-elevated hover:text-white'
@@ -183,7 +183,7 @@ export function Navbar() {
               <Link
                 href="/orders"
                 onClick={closeMobileMenu}
-                className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                className={`flex min-h-11 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                   isOrdersActive
                     ? 'bg-surface-elevated text-white border border-border-strong/70'
                     : 'text-muted-foreground hover:bg-surface-elevated hover:text-white'
@@ -204,7 +204,7 @@ export function Navbar() {
                 <Link
                   href="/profile"
                   onClick={closeMobileMenu}
-                  className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  className={`flex min-h-11 items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                     isProfileActive
                       ? 'border-indigo-400/60 bg-indigo-500/15 text-white'
                       : 'border-border-strong/80 bg-background/60 text-slate-100'
@@ -218,7 +218,7 @@ export function Navbar() {
                   onClick={handleLogout}
                   disabled={isLoggingOut}
                   aria-busy={isLoggingOut}
-                  className="flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border-strong/80 bg-background/40 px-3.5 py-2.5 text-sm font-medium text-slate-200 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border-strong/80 bg-background/40 px-3.5 py-2.5 text-sm font-medium text-slate-200 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isLoggingOut ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -233,14 +233,14 @@ export function Navbar() {
                 <Link
                   href="/login"
                   onClick={closeMobileMenu}
-                  className="flex min-h-[44px] items-center justify-center rounded-xl border border-border-strong bg-background/50 px-3 py-2.5 text-center text-sm font-medium text-slate-200 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                  className="flex min-h-11 items-center justify-center rounded-xl border border-border-strong bg-background/50 px-3 py-2.5 text-center text-sm font-medium text-slate-200 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                 >
                   Masuk
                 </Link>
                 <Link
                   href="/register"
                   onClick={closeMobileMenu}
-                  className="flex min-h-[44px] items-center justify-center rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-3 py-2.5 text-center text-sm font-semibold text-white hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                  className="flex min-h-11 items-center justify-center rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-3 py-2.5 text-center text-sm font-semibold text-white hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                 >
                   Daftar
                 </Link>

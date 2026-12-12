@@ -13,7 +13,7 @@ export function GameCard({ game }: GameCardProps) {
   return (
     <Link
       href={`/games/${encodeURIComponent(game.slug)}`}
-      className="group block min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-indigo-400/60 hover:bg-surface-elevated hover:shadow-[0_12px_28px_-10px_rgba(99,102,241,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+      className="group block min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-card transition-all hover:-translate-y-0.5 hover:border-indigo-400/60 hover:bg-surface-elevated hover:shadow-[0_12px_28px_-10px_rgba(99,102,241,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
     >
       <article className="flex h-full flex-col">
         <div className="relative aspect-square w-full overflow-hidden border-b border-border/70 bg-background md:aspect-16/10">
@@ -26,7 +26,7 @@ export function GameCard({ game }: GameCardProps) {
 
         <div className="flex min-w-0 flex-1 flex-col justify-between p-3 sm:p-4 lg:p-5">
           <div className="min-w-0">
-            <h3 className="line-clamp-2 break-words text-sm font-bold leading-snug text-foreground transition-colors group-hover:text-cyan-300 sm:text-base">
+            <h3 className="line-clamp-2 wrap-break-word text-sm font-bold leading-snug text-foreground transition-colors group-hover:text-cyan-300 sm:text-base">
               {game.name}
             </h3>
             <p className="mt-1 line-clamp-1 text-[11px] text-muted-foreground sm:text-xs">

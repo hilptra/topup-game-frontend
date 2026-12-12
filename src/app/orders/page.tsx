@@ -136,7 +136,7 @@ function OrdersPageContent() {
           action={
             <Link
               href="/"
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-5 text-sm font-semibold text-white shadow-[var(--shadow-glow-primary)] transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-5 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
               <span>Lihat Katalog Game</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -171,7 +171,7 @@ function OrdersPageContent() {
                   size="sm"
                   onClick={() => setPage((prev) => Math.max(1, prev - 1))}
                   disabled={currentPage <= 1 || isFetching}
-                  className="min-h-[44px]"
+                  className="min-h-11"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                   <span>Sebelumnya</span>
@@ -182,7 +182,7 @@ function OrdersPageContent() {
                   size="sm"
                   onClick={() => setPage((prev) => Math.min(lastPage, prev + 1))}
                   disabled={currentPage >= lastPage || isFetching}
-                  className="min-h-[44px]"
+                  className="min-h-11"
                 >
                   <span>Berikutnya</span>
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />

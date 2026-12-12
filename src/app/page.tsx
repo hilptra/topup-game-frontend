@@ -88,7 +88,7 @@ export default function HomePage() {
             <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:mt-7 sm:gap-3">
               <a
                 href="#katalog-game"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-xs font-semibold text-white shadow-[var(--shadow-glow-primary)] transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:px-5 sm:text-sm"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-xs font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:px-5 sm:text-sm"
               >
                 <span>Jelajahi Katalog</span>
                 <ArrowDown className="h-4 w-4" aria-hidden="true" />
@@ -97,7 +97,7 @@ export default function HomePage() {
               {isAuthenticated ? (
                 <Link
                   href="/orders"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 text-xs font-semibold text-foreground transition-colors hover:border-cyan-400/50 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:px-5 sm:text-sm"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 text-xs font-semibold text-foreground transition-colors hover:border-cyan-400/50 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:px-5 sm:text-sm"
                 >
                   <Receipt className="h-4 w-4 text-cyan-400" aria-hidden="true" />
                   <span>Cek Pesanan Saya</span>
@@ -105,7 +105,7 @@ export default function HomePage() {
               ) : (
                 <Link
                   href="/register"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 text-xs font-semibold text-foreground transition-colors hover:border-indigo-400/60 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:px-5 sm:text-sm"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 text-xs font-semibold text-foreground transition-colors hover:border-indigo-400/60 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:px-5 sm:text-sm"
                 >
                   <span>Buat Akun Gratis</span>
                 </Link>

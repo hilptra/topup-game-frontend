@@ -21,7 +21,7 @@ export function OrderCard({ order }: OrderCardProps) {
   return (
     <Link
       href={`/orders/${encodeURIComponent(String(order.id))}`}
-      className="group block min-w-0 rounded-2xl border border-border bg-surface p-3.5 shadow-[var(--shadow-card)] transition-all hover:border-indigo-400/60 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:p-5"
+      className="group block min-w-0 rounded-2xl border border-border bg-surface p-3.5 shadow-card transition-all hover:border-indigo-400/60 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/80 pb-3 sm:pb-4">
         <div className="flex min-w-0 items-center gap-2">
@@ -44,7 +44,7 @@ export function OrderCard({ order }: OrderCardProps) {
           <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">
             Produk
           </p>
-          <p className="mt-0.5 line-clamp-2 break-words text-xs font-bold text-foreground sm:text-sm">
+          <p className="mt-0.5 line-clamp-2 wrap-break-word text-xs font-bold text-foreground sm:text-sm">
             {order.product_name}
           </p>
         </div>

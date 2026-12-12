@@ -202,7 +202,7 @@ function GameDetailContent({ slug }: { slug: string }) {
       ) : (
         <div className="space-y-6 sm:space-y-8">
           {/* Game Header */}
-          <section className="relative overflow-hidden rounded-2xl border border-border-strong/70 bg-linear-to-r from-surface via-surface-elevated to-[#18173A] p-4 shadow-[var(--shadow-elevated)] sm:p-7">
+          <section className="relative overflow-hidden rounded-2xl border border-border-strong/70 bg-linear-to-r from-surface via-surface-elevated to-[#18173A] p-4 shadow-elevated sm:p-7">
             <div className="relative flex items-center gap-3.5 sm:gap-6">
               <div className="relative aspect-square w-20 shrink-0 overflow-hidden rounded-xl border border-border-strong bg-background sm:aspect-16/10 sm:w-56">
                 <GameThumbnail
@@ -217,7 +217,7 @@ function GameDetailContent({ slug }: { slug: string }) {
                   <Sparkles className="h-3 w-3 text-cyan-400" aria-hidden="true" />
                   <span>Top Up Resmi</span>
                 </Badge>
-                <h1 className="line-clamp-2 break-words text-xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+                <h1 className="line-clamp-2 wrap-break-word text-xl font-extrabold tracking-tight text-foreground sm:text-3xl">
                   {game.name}
                 </h1>
                 <div className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-border-strong/80 bg-background/60 px-2.5 py-1.5 text-[11px] text-slate-300 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-sm">
@@ -299,7 +299,7 @@ function GameDetailContent({ slug }: { slug: string }) {
                       onChange={(e) =>
                         setSortOption(e.target.value as SortOption)
                       }
-                      className="min-h-[44px] w-full rounded-xl border border-border-strong/80 bg-background/80 px-3.5 py-2.5 text-sm text-foreground transition-colors focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                      className="min-h-11 w-full rounded-xl border border-border-strong/80 bg-background/80 px-3.5 py-2.5 text-sm text-foreground transition-colors focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
                     >
                       <option value="default">Urutan bawaan</option>
                       <option value="price_asc">Harga termurah</option>

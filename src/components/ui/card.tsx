@@ -5,7 +5,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        'rounded-2xl border border-border bg-surface shadow-card]',
+        'rounded-2xl border border-border bg-surface shadow-card',
         className
       )}
       {...props}
@@ -17,7 +17,7 @@ export function CardElevated({ className, ...props }: HTMLAttributes<HTMLDivElem
   return (
     <div
       className={cn(
-        'rounded-2xl border border-border-strong/70 bg-surface-elevated shadow-elevated]',
+        'rounded-2xl border border-border-strong/70 bg-surface-elevated shadow-elevated',
         className
       )}
       {...props}

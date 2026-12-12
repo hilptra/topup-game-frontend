@@ -65,7 +65,7 @@ function OrderStatusTimeline({ status }: { status: OrderStatus }) {
 
   return (
     <div className="rounded-xl border border-border bg-background/60 p-4">
-      <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         Progres Status Pesanan
       </p>
 
@@ -81,29 +81,70 @@ function OrderStatusTimeline({ status }: { status: OrderStatus }) {
           </span>
         </div>
       ) : (
-        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+        <ol>
           {PROGRESSIVE_STEPS.map((step, index) => {
             const isCompleted = currentStepIndex >= index;
             const isCurrent = currentStepIndex === index;
+            const isPassed = currentStepIndex > index;
+            const isLast = index === PROGRESSIVE_STEPS.length - 1;
 
             return (
               <li
                 key={step.status}
-                className={`min-w-0 rounded-xl border px-2.5 py-2 text-[11px] transition-colors sm:px-3 sm:py-2.5 sm:text-xs ${
-                  isCurrent
-                    ? 'border-cyan-400/60 bg-cyan-500/10 text-cyan-200'
-                    : isCompleted
-                      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200'
-                      : 'border-border bg-surface/60 text-muted-foreground'
-                }`}
+                aria-current={isCurrent ? 'step' : undefined}
+                className="relative flex items-start gap-3.5 pb-5 last:pb-0"
               >
-                <div className="flex items-center gap-1.5 font-semibold">
-                  {isCompleted ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {!isLast && (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute top-6 bottom-0 left-2.75 border-l-2 border-dotted ${
+                      isPassed ? 'border-emerald-500/55' : 'border-border-strong'
+                    }`}
+                  />
+                )}
+
+                <span
+                  className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                    isCurrent
+                      ? 'border-cyan-400 bg-cyan-500/20 text-cyan-300 ring-4 ring-cyan-500/15'
+                      : isCompleted
+                        ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-300'
+                        : 'border-border-strong bg-surface text-slate-500'
+                  }`}
+                >
+                  {isCurrent ? (
+                    <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" />
+                  ) : isCompleted ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   ) : (
-                    <Clock className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
+                    <span className="h-2 w-2 rounded-full bg-slate-600" />
                   )}
-                  <span>{index + 1}. {step.label}</span>
+                </span>
+
+                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 pt-0.5">
+                  <span
+                    className={`text-xs font-semibold sm:text-sm ${
+                      isCurrent
+                        ? 'text-cyan-300'
+                        : isCompleted
+                          ? 'text-emerald-300'
+                          : 'text-muted-foreground'
+                    }`}
+                  >
+                    {index + 1}. {step.label}
+                  </span>
+
+                  <span
+                    className={`shrink-0 text-[11px] font-medium ${
+                      isCurrent
+                        ? 'text-cyan-400'
+                        : isCompleted
+                          ? 'text-emerald-400/90'
+                          : 'text-slate-500'
+                    }`}
+                  >
+                    {isCurrent ? 'Status saat ini' : isCompleted ? 'Selesai' : 'Menunggu'}
+                  </span>
                 </div>
               </li>
             );
@@ -322,7 +363,7 @@ function OrderConfirmationContent() {
               {!game && (
                 <div className="flex items-start justify-between gap-3">
                   <dt className="shrink-0 text-muted-foreground">Game</dt>
-                  <dd className="min-w-0 break-words text-right font-medium text-slate-200">
+                  <dd className="min-w-0 wrap-break-word text-right font-medium text-slate-200">
                     {gameSlug || 'Top Up Game'}
                   </dd>
                 </div>
@@ -330,7 +371,7 @@ function OrderConfirmationContent() {
 
               <div className="flex items-start justify-between gap-3">
                 <dt className="shrink-0 text-muted-foreground">Produk</dt>
-                <dd className="min-w-0 break-words text-right font-semibold text-foreground">
+                <dd className="min-w-0 wrap-break-word text-right font-semibold text-foreground">
                   {order.product_name}
                 </dd>
               </div>
@@ -392,14 +433,14 @@ function OrderConfirmationContent() {
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link
                 href="/orders"
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-sm font-semibold text-white shadow-[var(--shadow-glow-primary)] transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
               >
                 <Receipt className="h-4 w-4" aria-hidden="true" />
                 <span>Daftar Pesanan</span>
               </Link>
               <Link
                 href="/"
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-border-strong bg-surface-elevated px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-border-strong bg-surface-elevated px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
               >
                 <span>Kembali ke Katalog</span>
               </Link>

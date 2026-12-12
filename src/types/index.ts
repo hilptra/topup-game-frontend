@@ -43,6 +43,13 @@ export type OrderStatus =
   | 'failed'
   | 'expired';
 
+export type TopUpStatus =
+  | 'pending'
+  | 'in_flight'
+  | 'reconciling'
+  | 'success'
+  | 'failed';
+
 export interface Order {
   id: number;
   order_number: string;
@@ -51,6 +58,9 @@ export interface Order {
   game_account_id: string;
   game_server_id: string | null;
   status: OrderStatus;
+  payment_status: PaymentStatus | null;
+  top_up_status: TopUpStatus | null;
+  failure_message: string | null;
   created_at: string | null;
 }
 

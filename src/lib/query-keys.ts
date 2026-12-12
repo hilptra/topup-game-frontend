@@ -26,6 +26,7 @@ export const queryKeys = {
   private: {
     me: () => ['auth', 'me'] as const,
     orders: () => ['orders'] as const,
+    ordersListRoot: () => ['orders', 'list'] as const,
     ordersList: (params?: OrdersQueryParams) =>
       [
         'orders',
@@ -36,6 +37,7 @@ export const queryKeys = {
         },
       ] as const,
     orderDetail: (orderId: number) => ['orders', 'detail', orderId] as const,
+    invalidOrderDetail: () => ['orders', 'detail', 'invalid'] as const,
   },
 } as const;
 

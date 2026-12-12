@@ -34,6 +34,10 @@ declare global {
 
 let snapScriptPromise: Promise<MidtransSnap> | null = null;
 
+export function resetMidtransSnapLoaderForTests(): void {
+  snapScriptPromise = null;
+}
+
 export function getMidtransClientKey(): string | null {
   const rawKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY?.trim();
   if (!rawKey) {
@@ -48,7 +52,10 @@ export function getMidtransClientKey(): string | null {
   return rawKey;
 }
 
-export function loadMidtransSnapScript(clientKey: string): Promise<MidtransSnap> {
+export function loadMidtransSnapScript(
+  clientKey: string,
+  timeoutMs = SNAP_LOAD_TIMEOUT_MS
+): Promise<MidtransSnap> {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return Promise.reject(
       new Error('Midtrans Snap hanya dapat dijalankan di browser.')
@@ -75,7 +82,17 @@ export function loadMidtransSnapScript(clientKey: string): Promise<MidtransSnap>
       `${SNAP_SCRIPT_SELECTOR}, script[src="${MIDTRANS_SNAP_SANDBOX_SCRIPT_URL}"]`
     );
 
-    const script = existingScript ?? document.createElement('script');
+    const canReuseExisting =
+      existingScript !== null &&
+      existingScript.getAttribute('data-snap-state') === 'loading';
+
+    if (existingScript && !canReuseExisting && existingScript.parentNode) {
+      existingScript.parentNode.removeChild(existingScript);
+    }
+
+    const script = canReuseExisting
+      ? existingScript
+      : document.createElement('script');
     let settled = false;
 
     const cleanup = () => {
@@ -90,6 +107,7 @@ export function loadMidtransSnapScript(clientKey: string): Promise<MidtransSnap>
       }
       settled = true;
       cleanup();
+      script.setAttribute('data-snap-state', 'error');
       snapScriptPromise = null;
       if (removeTag && script.parentNode) {
         script.parentNode.removeChild(script);
@@ -104,6 +122,7 @@ export function loadMidtransSnapScript(clientKey: string): Promise<MidtransSnap>
       if (window.snap && typeof window.snap.pay === 'function') {
         settled = true;
         cleanup();
+        script.setAttribute('data-snap-state', 'loaded');
         resolve(window.snap);
         return;
       }
@@ -125,16 +144,17 @@ export function loadMidtransSnapScript(clientKey: string): Promise<MidtransSnap>
         'Waktu pemuatan layanan pembayaran Midtrans Sandbox habis. Silakan coba lagi.',
         true
       );
-    }, SNAP_LOAD_TIMEOUT_MS);
+    }, timeoutMs);
 
     script.addEventListener('load', handleLoad);
     script.addEventListener('error', handleError);
 
-    if (!existingScript) {
+    if (!canReuseExisting) {
       script.src = MIDTRANS_SNAP_SANDBOX_SCRIPT_URL;
       script.async = true;
       script.setAttribute('data-client-key', normalizedKey);
       script.setAttribute('data-midtrans-snap', 'sandbox');
+      script.setAttribute('data-snap-state', 'loading');
       document.head.appendChild(script);
     }
   });

@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
@@ -16,7 +16,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/app-shell';
-import { Alert, type AlertVariant } from '@/components/ui/alert';
+import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -25,16 +25,24 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { StatePanel } from '@/components/ui/state-panel';
 import { RequireAuth } from '@/features/auth/components/auth-guard';
 import { formatRupiah } from '@/features/catalog/utils/format-currency';
-import { useOrderDetailQuery } from '@/features/orders/hooks/use-orders';
+import { OrderStatusBreakdown } from '@/features/orders/components/order-status-breakdown';
+import { useOrderDetailWithPolling } from '@/features/orders/hooks/use-orders';
+import { buildOrderDetailUrl } from '@/features/orders/utils/checkout-navigation';
 import { getOrderStatusMeta } from '@/features/orders/utils/order-display';
 import { useCreatePaymentMutation } from '@/features/payments/hooks/use-payments';
 import {
   getMidtransClientKey,
   loadMidtransSnapScript,
 } from '@/features/payments/lib/midtrans-snap';
+import {
+  getNonPayableOrderCopy,
+  resolvePostCallbackFeedback,
+  type PaymentFeedback,
+  type SnapCallbackSource,
+} from '@/features/payments/utils/payment-flow';
 import { getApiErrorMessage, isApiError } from '@/lib/axios';
 import { getSafeRedirectPath } from '@/lib/form-errors';
-import type { OrderStatus } from '@/types';
+import { queryKeys } from '@/lib/query-keys';
 
 const POSITIVE_INT_REGEX = /^[1-9]\d*$/;
 
@@ -57,68 +65,15 @@ function parsePositiveOrderId(rawOrderId: string | string[] | undefined): number
 
 type PaymentFlowStatus = 'idle' | 'loading_snap' | 'creating_payment' | 'snap_open';
 
-interface PaymentFeedback {
-  source: 'success' | 'pending' | 'error' | 'close' | 'api_error';
-  variant: AlertVariant;
-  title: string;
-  message: string;
-  showOrdersLink?: boolean;
-}
-
-interface NonPayableMeta {
-  variant: AlertVariant;
-  title: string;
-  description: string;
-}
-
-type NonPayableOrderStatus = Exclude<OrderStatus, 'pending'>;
-
-function isNonPayableStatus(
-  status: OrderStatus
-): status is NonPayableOrderStatus {
-  return status !== 'pending';
-}
-
-const NON_PAYABLE_STATUS_COPY: Record<NonPayableOrderStatus, NonPayableMeta> = {
-  paid: {
-    variant: 'info',
-    title: 'Pembayaran Sudah Diterima',
-    description:
-      'Pesanan ini sudah berstatus dibayar dan tidak memerlukan pembayaran baru.',
-  },
-  processing: {
-    variant: 'info',
-    title: 'Pesanan Sedang Diproses',
-    description:
-      'Pembayaran sudah diterima dan item top-up sedang diproses oleh sistem.',
-  },
-  success: {
-    variant: 'success',
-    title: 'Pesanan Telah Selesai',
-    description:
-      'Transaksi top-up untuk pesanan ini telah berhasil diselesaikan.',
-  },
-  failed: {
-    variant: 'error',
-    title: 'Pesanan Berstatus Gagal',
-    description:
-      'Pesanan ini saat ini berstatus gagal. Periksa detail atau daftar pesanan Anda sebelum mengambil tindakan lebih lanjut.',
-  },
-  expired: {
-    variant: 'warning',
-    title: 'Pesanan Telah Kedaluwarsa',
-    description:
-      'Batas waktu pesanan ini telah berakhir. Silakan periksa detail pesanan atau buat pesanan baru dari katalog.',
-  },
-};
-
 function PaymentPageContent() {
   const params = useParams<{ orderId?: string | string[] }>();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   const queryClient = useQueryClient();
 
   const orderId = parsePositiveOrderId(params?.orderId);
+  const gameSlug = searchParams.get('game')?.trim() ?? '';
   const midtransClientKey = getMidtransClientKey();
 
   const {
@@ -126,9 +81,14 @@ function PaymentPageContent() {
     isLoading,
     isError,
     error,
-    refetch,
     isFetching,
-  } = useOrderDetailQuery(orderId);
+    isPollingActive,
+    isPollingTimedOut,
+    restartPolling,
+    manualRefresh,
+  } = useOrderDetailWithPolling(orderId, {
+    includePendingPayment: true,
+  });
 
   const createPaymentMutation = useCreatePaymentMutation();
   const isPayingRef = useRef(false);
@@ -221,9 +181,10 @@ function PaymentPageContent() {
                 <Button
                   type="button"
                   onClick={() => {
-                    void refetch();
+                    void manualRefresh();
                   }}
                   disabled={isFetching}
+                  aria-busy={isFetching}
                 >
                   <RefreshCw
                     className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`}
@@ -246,37 +207,45 @@ function PaymentPageContent() {
     );
   }
 
-  const syncOrderAfterCallback = async (nextFeedback: PaymentFeedback) => {
+  const orderDetailHref = buildOrderDetailUrl(order.id, gameSlug);
+
+  const syncOrderAfterCallback = async (source: SnapCallbackSource) => {
     if (!isMountedRef.current) {
       return;
     }
 
     isPayingRef.current = false;
     setFlowStatus('idle');
-    setFeedback(nextFeedback);
+    setFeedback(resolvePostCallbackFeedback(source, order));
 
     await queryClient.invalidateQueries({
-      queryKey: ['orders', 'list'],
+      queryKey: queryKeys.private.ordersListRoot(),
     });
 
-    const refreshed = await refetch();
+    const shouldKeepPendingPolling =
+      source === 'success' || source === 'pending' || source === 'close';
+
+    const refreshed = await manualRefresh(shouldKeepPendingPolling);
     if (!isMountedRef.current) {
       return;
     }
 
-    if (
-      nextFeedback.source === 'success' &&
-      refreshed.data?.status === 'pending'
-    ) {
-      setFeedback({
-        source: 'success',
-        variant: 'info',
-        title: 'Menunggu Konfirmasi Pembayaran Server',
-        message:
-          'Pembayaran telah disubmit di Midtrans, namun status pesanan di server masih menunggu konfirmasi webhook (pending). Gunakan tombol "Periksa Status Terbaru" atau cek halaman Daftar Pesanan.',
-        showOrdersLink: true,
-      });
-    }
+    setFeedback(resolvePostCallbackFeedback(source, refreshed.data));
+  };
+
+  const handleResetSnapOpen = () => {
+    isPayingRef.current = false;
+    setFlowStatus('idle');
+    setFeedback({
+      source: 'snap_reset',
+      variant: 'info',
+      title: 'Status Jendela Pembayaran Direset',
+      message:
+        'Jika popup Midtrans Sandbox gagal terbuka atau terblokir browser, periksa status terbaru pesanan dari server sebelum menekan Bayar Sekarang kembali.',
+      showOrderDetailLink: true,
+      showOrdersLink: true,
+    });
+    void manualRefresh(true);
   };
 
   const handlePaymentApiError = (err: unknown) => {
@@ -289,13 +258,16 @@ function PaymentPageContent() {
           err instanceof Error && err.message
             ? err.message
             : 'Terjadi kesalahan saat memulai sesi pembayaran. Silakan coba lagi.',
+        showOrderDetailLink: true,
         showOrdersLink: true,
       });
       return;
     }
 
     if (err.status === 401 || err.code === 'UNAUTHORIZED') {
-      const safeNext = getSafeRedirectPath(pathname, '/orders');
+      const queryString = searchParams.toString();
+      const currentPath = queryString ? `${pathname}?${queryString}` : pathname;
+      const safeNext = getSafeRedirectPath(currentPath, '/orders');
       const loginTarget =
         safeNext !== '/'
           ? `/login?redirect=${encodeURIComponent(safeNext)}`
@@ -340,9 +312,10 @@ function PaymentPageContent() {
         variant: 'warning',
         title: 'Pembayaran Sebelumnya Sedang Diproses',
         message: `${err.message} Jangan membuat pembayaran baru secara berulang; periksa status pesanan Anda terlebih dahulu.`,
+        showOrderDetailLink: true,
         showOrdersLink: true,
       });
-      void refetch();
+      void manualRefresh(true);
       return;
     }
 
@@ -356,9 +329,10 @@ function PaymentPageContent() {
         variant: 'error',
         title: 'Pesanan Tidak Dapat Dibayar',
         message: validationMessage,
+        showOrderDetailLink: true,
         showOrdersLink: true,
       });
-      void refetch();
+      void manualRefresh(false);
       return;
     }
 
@@ -382,6 +356,7 @@ function PaymentPageContent() {
         title: 'Hasil Permintaan Pembayaran Belum Dapat Dipastikan',
         message:
           'Gateway pembayaran mengalami gangguan komunikasi (HTTP 502), sehingga status pembuatan transaksi belum dapat dipastikan. Jangan langsung mengulang pembayaran sebelum memeriksa daftar pesanan Anda.',
+        showOrderDetailLink: true,
         showOrdersLink: true,
       });
       return;
@@ -394,6 +369,7 @@ function PaymentPageContent() {
         title: 'Hasil Permintaan Pembayaran Belum Diketahui',
         message:
           'Koneksi terputus atau waktu permintaan habis saat menghubungi server. Jangan menyatakan pembayaran gagal atau berhasil sebelum memeriksa status pesanan Anda.',
+        showOrderDetailLink: true,
         showOrdersLink: true,
       });
       return;
@@ -404,6 +380,7 @@ function PaymentPageContent() {
       variant: 'error',
       title: 'Gangguan Server Pembayaran',
       message: err.message,
+      showOrderDetailLink: true,
       showOrdersLink: true,
     });
   };
@@ -442,49 +419,26 @@ function PaymentPageContent() {
         throw new Error('Token pembayaran dari server tidak valid.');
       }
 
+      if (typeof snap?.pay !== 'function') {
+        throw new Error('Komponen pembayaran Midtrans Snap belum siap.');
+      }
+
       setLastMidtransOrderId(response.data.payment.midtrans_order_id);
+      restartPolling(true);
       setFlowStatus('snap_open');
 
       snap.pay(snapToken, {
         onSuccess: () => {
-          void syncOrderAfterCallback({
-            source: 'success',
-            variant: 'info',
-            title: 'Pembayaran Disubmit — Memeriksa Status Server',
-            message:
-              'Jendela Midtrans melaporkan transaksi disubmit. Sedang memeriksa status resmi pesanan dari server...',
-            showOrdersLink: true,
-          });
+          void syncOrderAfterCallback('success');
         },
         onPending: () => {
-          void syncOrderAfterCallback({
-            source: 'pending',
-            variant: 'warning',
-            title: 'Pembayaran Menunggu Penyelesaian',
-            message:
-              'Pembayaran Anda berstatus pending di Midtrans. Selesaikan pembayaran sesuai instruksi, lalu periksa status terbaru pesanan Anda.',
-            showOrdersLink: true,
-          });
+          void syncOrderAfterCallback('pending');
         },
         onError: () => {
-          void syncOrderAfterCallback({
-            source: 'error',
-            variant: 'error',
-            title: 'Kendala Pembayaran di Midtrans',
-            message:
-              'Terjadi kendala saat memproses pembayaran di Midtrans. Kami telah memperbarui status pesanan dari server.',
-            showOrdersLink: true,
-          });
+          void syncOrderAfterCallback('error');
         },
         onClose: () => {
-          void syncOrderAfterCallback({
-            source: 'close',
-            variant: 'warning',
-            title: 'Jendela Pembayaran Ditutup',
-            message:
-              'Jendela pembayaran ditutup sebelum konfirmasi selesai. Pembayaran belum dianggap gagal; silakan periksa status pesanan terbaru dari server.',
-            showOrdersLink: true,
-          });
+          void syncOrderAfterCallback('close');
         },
       });
     } catch (err: unknown) {
@@ -498,9 +452,7 @@ function PaymentPageContent() {
   };
 
   const statusMeta = getOrderStatusMeta(order.status);
-  const nonPayableCopy = isNonPayableStatus(order.status)
-    ? NON_PAYABLE_STATUS_COPY[order.status]
-    : null;
+  const nonPayableCopy = getNonPayableOrderCopy(order);
   const isPayable = !nonPayableCopy;
   const isActionBusy =
     flowStatus !== 'idle' || createPaymentMutation.isPending;
@@ -521,7 +473,7 @@ function PaymentPageContent() {
         className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6"
       >
         <Link
-          href={`/orders/${encodeURIComponent(String(order.id))}`}
+          href={orderDetailHref}
           className="inline-flex items-center gap-1.5 rounded text-xs font-medium text-slate-300 transition-colors hover:text-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:text-sm"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -539,7 +491,7 @@ function PaymentPageContent() {
         <PageHeader
           eyebrow="Pembayaran Sandbox"
           title="Selesaikan Pembayaran Pesanan"
-          description="Pembayaran diproses melalui Midtrans Sandbox dan status akhir selalu diverifikasi dari server."
+          description="Pembayaran diproses melalui Midtrans Sandbox dan status pembayaran maupun top-up selalu diverifikasi dari server."
         />
 
         <Card>
@@ -559,11 +511,11 @@ function PaymentPageContent() {
 
               <Badge variant={statusMeta.badgeVariant}>
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>
-                  {statusMeta.label} ({order.status})
-                </span>
+                <span>{statusMeta.label}</span>
               </Badge>
             </div>
+
+            <OrderStatusBreakdown order={order} />
 
             <dl className="space-y-3 border-b border-border pb-5 text-sm">
               <div className="flex items-start justify-between gap-3">
@@ -602,6 +554,50 @@ function PaymentPageContent() {
               </span>
             </div>
 
+            {isPollingActive && (
+              <div
+                role="status"
+                className="flex items-center gap-2 rounded-xl border border-cyan-500/25 bg-cyan-500/10 px-3.5 py-2.5 text-xs text-cyan-200"
+              >
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-cyan-400" aria-hidden="true" />
+                <span>
+                  Memantau pembaruan status pembayaran dan top-up dari server secara otomatis...
+                </span>
+              </div>
+            )}
+
+            {isPollingTimedOut && (
+              <Alert variant="info" title="Pemantauan Otomatis Dijeda">
+                Pembaruan otomatis berhenti setelah 2 menit. Tekan tombol &quot;Periksa Status Terbaru&quot; untuk memeriksa status terkini dari server.
+              </Alert>
+            )}
+
+            {feedback && (
+              <Alert variant={feedback.variant} title={feedback.title}>
+                <div className="space-y-2">
+                  <p>{feedback.message}</p>
+                  <div className="flex flex-wrap items-center gap-4">
+                    {feedback.showOrderDetailLink && (
+                      <Link
+                        href={orderDetailHref}
+                        className="inline-flex items-center gap-1 rounded font-semibold text-white underline underline-offset-4 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                      >
+                        <span>Lihat Detail Pesanan</span>
+                      </Link>
+                    )}
+                    {feedback.showOrdersLink && (
+                      <Link
+                        href="/orders"
+                        className="inline-flex items-center gap-1 rounded font-semibold text-white underline underline-offset-4 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                      >
+                        <span>Periksa Daftar Pesanan (/orders)</span>
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              </Alert>
+            )}
+
             {!isPayable && nonPayableCopy ? (
               <div className="space-y-4">
                 <Alert
@@ -618,12 +614,28 @@ function PaymentPageContent() {
 
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <Link
-                    href={`/orders/${encodeURIComponent(String(order.id))}`}
+                    href={orderDetailHref}
                     className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                   >
                     <Receipt className="h-4 w-4" aria-hidden="true" />
                     <span>Lihat Detail Pesanan</span>
                   </Link>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    onClick={() => {
+                      void manualRefresh(false);
+                    }}
+                    disabled={isFetching}
+                    aria-busy={isFetching}
+                  >
+                    <RefreshCw
+                      className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`}
+                      aria-hidden="true"
+                    />
+                    <span>{isFetching ? 'Memeriksa...' : 'Periksa Status Terbaru'}</span>
+                  </Button>
                   <Link
                     href="/orders"
                     className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-border-strong bg-surface-elevated px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
@@ -645,22 +657,18 @@ function PaymentPageContent() {
 
                 {flowStatus === 'snap_open' && (
                   <Alert variant="info" title="Jendela Pembayaran Midtrans Aktif">
-                    Selesaikan transaksi Anda pada popup Midtrans Sandbox yang terbuka. Status akhir akan diperbarui setelah konfirmasi server.
-                  </Alert>
-                )}
-
-                {feedback && (
-                  <Alert variant={feedback.variant} title={feedback.title}>
-                    <div className="space-y-2">
-                      <p>{feedback.message}</p>
-                      {feedback.showOrdersLink && (
-                        <Link
-                          href="/orders"
-                          className="inline-flex items-center gap-1 font-semibold text-white underline underline-offset-4 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded"
-                        >
-                          <span>Periksa Daftar Pesanan (/orders)</span>
-                        </Link>
-                      )}
+                    <div className="space-y-2.5">
+                      <p>
+                        Selesaikan transaksi Anda pada popup Midtrans Sandbox yang terbuka. Jika popup tidak tampil atau terblokir browser, Anda dapat mereset status ini secara aman.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleResetSnapOpen}
+                      >
+                        Reset Status Popup &amp; Cek Server
+                      </Button>
                     </div>
                   </Alert>
                 )}
@@ -687,7 +695,7 @@ function PaymentPageContent() {
                     variant="outline"
                     size="lg"
                     onClick={() => {
-                      void refetch();
+                      void manualRefresh(true);
                     }}
                     disabled={isFetching || flowStatus === 'creating_payment'}
                     aria-busy={isFetching}
@@ -696,14 +704,16 @@ function PaymentPageContent() {
                       className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`}
                       aria-hidden="true"
                     />
-                    <span>Periksa Status Terbaru</span>
+                    <span>
+                      {isFetching ? 'Memeriksa...' : 'Periksa Status Terbaru'}
+                    </span>
                   </Button>
                 </div>
 
                 <p className="flex items-center gap-2 text-xs text-muted-foreground">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
                   <span>
-                    Mode Midtrans Sandbox. Callback browser hanya indikator awal; status lunas tetap menunggu konfirmasi resmi dari backend.
+                    Mode Midtrans Sandbox. Callback browser hanya indikator awal; status pembayaran dan pengiriman top-up selalu menunggu verifikasi resmi dari backend.
                   </span>
                 </p>
               </div>
@@ -715,11 +725,21 @@ function PaymentPageContent() {
   );
 }
 
+function PaymentPageFallback() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center">
+      <Loader2 className="h-6 w-6 animate-spin text-indigo-400" aria-hidden="true" />
+    </div>
+  );
+}
+
 export default function PaymentPage() {
   return (
     <RequireAuth>
       <AppShell>
-        <PaymentPageContent />
+        <Suspense fallback={<PaymentPageFallback />}>
+          <PaymentPageContent />
+        </Suspense>
       </AppShell>
     </RequireAuth>
   );

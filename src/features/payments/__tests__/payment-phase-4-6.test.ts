@@ -1,0 +1,194 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import {
+  loadMidtransSnapScript,
+  resetMidtransSnapLoaderForTests,
+} from '@/features/payments/lib/midtrans-snap';
+import {
+  getNonPayableOrderCopy,
+  resolvePostCallbackFeedback,
+} from '@/features/payments/utils/payment-flow';
+
+describe('Phase 4.6 Midtrans Snap Feedback & Non-Payable Copy', () => {
+  it('mempertahankan arahan callback onSuccess saat status order bertransisi ke paid/processing/success/failed', () => {
+    const pendingFeedback = resolvePostCallbackFeedback('success', {
+      status: 'pending',
+      payment_status: 'pending',
+      top_up_status: null,
+      failure_message: null,
+    });
+    assert.match(pendingFeedback.title, /Menunggu Konfirmasi Server/i);
+
+    const paidFeedback = resolvePostCallbackFeedback('success', {
+      status: 'paid',
+      payment_status: 'paid',
+      top_up_status: 'pending',
+      failure_message: null,
+    });
+    assert.match(paidFeedback.title, /Pembayaran Berhasil/i);
+    assert.match(paidFeedback.title, /Menunggu Proses Top-Up/i);
+    assert.equal(paidFeedback.variant, 'info');
+
+    const successFeedback = resolvePostCallbackFeedback('success', {
+      status: 'success',
+      payment_status: 'paid',
+      top_up_status: 'success',
+      failure_message: null,
+    });
+    assert.equal(successFeedback.variant, 'success');
+
+    const paidFailedFeedback = resolvePostCallbackFeedback('success', {
+      status: 'failed',
+      payment_status: 'paid',
+      top_up_status: 'failed',
+      failure_message: 'Pembayaran diterima, pengiriman gagal.',
+    });
+    assert.equal(paidFailedFeedback.variant, 'error');
+    assert.match(paidFailedFeedback.title, /Pengiriman Top-Up Gagal/i);
+  });
+
+  it('menjelaskan onPending, onError, onClose, serta kondisi non-payable paid+failed secara akurat', () => {
+    assert.equal(resolvePostCallbackFeedback('pending', undefined).variant, 'warning');
+    assert.equal(resolvePostCallbackFeedback('error', undefined).variant, 'error');
+    assert.equal(resolvePostCallbackFeedback('close', undefined).variant, 'warning');
+
+    const paidFailedCopy = getNonPayableOrderCopy({
+      status: 'failed',
+      payment_status: 'paid',
+      top_up_status: 'failed',
+      failure_message:
+        'Pembayaran Anda telah diterima, namun pengiriman item top-up gagal.',
+    });
+    assert.ok(paidFailedCopy !== null);
+    assert.match(paidFailedCopy.title, /Pembayaran Diterima/i);
+    assert.match(paidFailedCopy.title, /Top-Up Gagal/i);
+  });
+});
+
+interface FakeScriptElement {
+  src: string;
+  async: boolean;
+  attributes: Record<string, string>;
+  listeners: Record<string, Array<() => void>>;
+  parentNode: { removeChild: (node: FakeScriptElement) => void } | null;
+  setAttribute: (name: string, value: string) => void;
+  getAttribute: (name: string) => string | null;
+  addEventListener: (type: string, cb: () => void) => void;
+  removeEventListener: (type: string, cb: () => void) => void;
+  dispatch: (type: 'load' | 'error') => void;
+}
+
+function createFakeDom() {
+  const headChildren: FakeScriptElement[] = [];
+
+  const createScript = (): FakeScriptElement => {
+    const node: FakeScriptElement = {
+      src: '',
+      async: false,
+      attributes: {},
+      listeners: { load: [], error: [] },
+      parentNode: {
+        removeChild: (target) => {
+          const idx = headChildren.indexOf(target);
+          if (idx >= 0) {
+            headChildren.splice(idx, 1);
+          }
+        },
+      },
+      setAttribute: (name, value) => {
+        node.attributes[name] = value;
+      },
+      getAttribute: (name) => node.attributes[name] ?? null,
+      addEventListener: (type, cb) => {
+        if (!node.listeners[type]) {
+          node.listeners[type] = [];
+        }
+        node.listeners[type].push(cb);
+      },
+      removeEventListener: (type, cb) => {
+        node.listeners[type] = (node.listeners[type] ?? []).filter(
+          (fn) => fn !== cb
+        );
+      },
+      dispatch: (type) => {
+        for (const fn of [...(node.listeners[type] ?? [])]) {
+          fn();
+        }
+      },
+    };
+    return node;
+  };
+
+  const fakeDocument: {
+    createElement: (tagName: string) => FakeScriptElement;
+    querySelector: (selector: string) => FakeScriptElement | null;
+    head: {
+      appendChild: (node: FakeScriptElement) => FakeScriptElement;
+    };
+  } = {
+    createElement: () => createScript(),
+    querySelector: () => headChildren[0] ?? null,
+    head: {
+      appendChild: (node: FakeScriptElement) => {
+        headChildren.push(node);
+        return node;
+      },
+    },
+  };
+
+  const fakeWindow = {
+    snap: undefined as { pay: () => void } | undefined,
+    setTimeout: globalThis.setTimeout.bind(globalThis),
+    clearTimeout: globalThis.clearTimeout.bind(globalThis),
+  };
+
+  return { headChildren, fakeDocument, fakeWindow };
+}
+
+describe('Phase 4.6 Midtrans Snap Script Loader', () => {
+  it('menghindari script injection ganda dan membersihkan script gagal sebelum retry', async () => {
+    const globalRef = globalThis as unknown as {
+      window?: unknown;
+      document?: unknown;
+    };
+    const originalWindow = globalRef.window;
+    const originalDocument = globalRef.document;
+
+    try {
+      resetMidtransSnapLoaderForTests();
+      const { headChildren, fakeDocument, fakeWindow } = createFakeDom();
+      globalRef.window = fakeWindow;
+      globalRef.document = fakeDocument;
+
+      // Two concurrent calls must share one script tag
+      const p1 = loadMidtransSnapScript('SB-Mid-client-test-123');
+      const p2 = loadMidtransSnapScript('SB-Mid-client-test-123');
+      assert.equal(headChildren.length, 1);
+
+      // Simulate script failure on first attempt
+      headChildren[0].dispatch('error');
+      await assert.rejects(p1, /Gagal memuat layanan pembayaran/i);
+      await assert.rejects(p2, /Gagal memuat layanan pembayaran/i);
+      assert.equal(headChildren.length, 0);
+
+      // Simulate a stale failed script left in DOM; retry must replace it and succeed
+      const staleScript = fakeDocument.createElement('script');
+      staleScript.setAttribute('data-midtrans-snap', 'sandbox');
+      staleScript.setAttribute('data-snap-state', 'error');
+      fakeDocument.head.appendChild(staleScript);
+
+      const p3 = loadMidtransSnapScript('SB-Mid-client-test-123');
+      assert.equal(headChildren.length, 1);
+      assert.notEqual(headChildren[0], staleScript);
+
+      fakeWindow.snap = { pay: () => undefined };
+      headChildren[0].dispatch('load');
+      const snap = await p3;
+      assert.equal(typeof snap.pay, 'function');
+    } finally {
+      resetMidtransSnapLoaderForTests();
+      globalRef.window = originalWindow;
+      globalRef.document = originalDocument;
+    }
+  });
+});

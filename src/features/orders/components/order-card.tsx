@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Clock, Receipt } from 'lucide-react';
+import { ArrowRight, Receipt } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatRupiah } from '@/features/catalog/utils/format-currency';
 import {
   formatOrderTimestamp,
-  getOrderStatusMeta,
+  getPaymentStatusMeta,
+  getTopUpStatusMeta,
 } from '@/features/orders/utils/order-display';
 import type { Order } from '@/types';
 
@@ -15,7 +16,8 @@ interface OrderCardProps {
 }
 
 export function OrderCard({ order }: OrderCardProps) {
-  const statusMeta = getOrderStatusMeta(order.status);
+  const paymentMeta = getPaymentStatusMeta(order);
+  const topUpMeta = getTopUpStatusMeta(order);
   const createdAtLabel = formatOrderTimestamp(order.created_at);
 
   return (
@@ -33,10 +35,14 @@ export function OrderCard({ order }: OrderCardProps) {
           </span>
         </div>
 
-        <Badge variant={statusMeta.badgeVariant} className="w-fit shrink-0 text-[11px] sm:text-xs">
-          <Clock className="h-3 w-3" aria-hidden="true" />
-          <span>{statusMeta.label}</span>
-        </Badge>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant={paymentMeta.badgeVariant} className="w-fit shrink-0 text-[11px] sm:text-xs">
+            <span>Bayar: {paymentMeta.label}</span>
+          </Badge>
+          <Badge variant={topUpMeta.badgeVariant} className="w-fit shrink-0 text-[11px] sm:text-xs">
+            <span>Top-Up: {topUpMeta.label}</span>
+          </Badge>
+        </div>
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:grid-cols-4 sm:items-end sm:gap-4">

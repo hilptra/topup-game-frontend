@@ -25,13 +25,17 @@ import { RequireAuth } from '@/features/auth/components/auth-guard';
 import { GameThumbnail } from '@/features/catalog/components/game-thumbnail';
 import { useGameDetailQuery } from '@/features/catalog/hooks/use-catalog';
 import { formatRupiah } from '@/features/catalog/utils/format-currency';
-import { useOrderDetailQuery } from '@/features/orders/hooks/use-orders';
+import { OrderStatusBreakdown } from '@/features/orders/components/order-status-breakdown';
+import { useOrderDetailWithPolling } from '@/features/orders/hooks/use-orders';
+import { buildPostOrderPaymentUrl } from '@/features/orders/utils/checkout-navigation';
 import {
   formatOrderTimestamp,
+  getOrderFailureNotice,
   getOrderStatusMeta,
+  isPaidButFulfillmentFailed,
 } from '@/features/orders/utils/order-display';
 import { getApiErrorMessage, isApiError } from '@/lib/axios';
-import type { OrderStatus } from '@/types';
+import type { Order } from '@/types';
 
 const POSITIVE_INT_REGEX = /^[1-9]\d*$/;
 
@@ -50,107 +54,213 @@ function parsePositiveOrderId(rawId: string | string[] | undefined): number | nu
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
-const PROGRESSIVE_STEPS: { status: OrderStatus; label: string }[] = [
-  { status: 'pending', label: 'Pesanan Dibuat' },
-  { status: 'paid', label: 'Pembayaran Diterima' },
-  { status: 'processing', label: 'Sedang Diproses' },
-  { status: 'success', label: 'Top Up Selesai' },
-];
+type TimelineStepState = 'completed' | 'current' | 'failed' | 'waiting';
 
-function OrderStatusTimeline({ status }: { status: OrderStatus }) {
-  const isTerminalFailure = status === 'failed' || status === 'expired';
-  const currentStepIndex = PROGRESSIVE_STEPS.findIndex(
-    (step) => step.status === status
-  );
+interface TimelineStep {
+  key: string;
+  label: string;
+  state: TimelineStepState;
+  statusText: string;
+}
+
+function buildOrderTimelineSteps(
+  order: Pick<Order, 'status' | 'payment_status' | 'top_up_status'>
+): TimelineStep[] {
+  const isPaid =
+    order.payment_status === 'paid' ||
+    order.status === 'paid' ||
+    order.status === 'processing' ||
+    order.status === 'success';
+
+  const isPaymentFailed =
+    !isPaid &&
+    (order.status === 'expired' ||
+      order.status === 'failed' ||
+      order.payment_status === 'failed' ||
+      order.payment_status === 'cancelled' ||
+      order.payment_status === 'expired' ||
+      order.payment_status === 'refunded');
+
+  const isTopUpSuccess =
+    order.status === 'success' || order.top_up_status === 'success';
+
+  const isTopUpFailed =
+    isPaidButFulfillmentFailed(order) || order.top_up_status === 'failed';
+
+  const isTopUpInProgress =
+    !isTopUpSuccess &&
+    !isTopUpFailed &&
+    (order.status === 'paid' ||
+      order.status === 'processing' ||
+      order.top_up_status === 'pending' ||
+      order.top_up_status === 'in_flight' ||
+      order.top_up_status === 'reconciling');
+
+  const paymentStepState: TimelineStepState = isPaid
+    ? 'completed'
+    : isPaymentFailed
+      ? 'failed'
+      : 'current';
+
+  const topUpStepState: TimelineStepState = isTopUpSuccess
+    ? 'completed'
+    : isTopUpFailed
+      ? 'failed'
+      : isTopUpInProgress
+        ? 'current'
+        : 'waiting';
+
+  const doneStepState: TimelineStepState = isTopUpSuccess
+    ? 'completed'
+    : isTopUpFailed || isPaymentFailed
+      ? 'waiting'
+      : 'waiting';
+
+  return [
+    {
+      key: 'created',
+      label: 'Pesanan Dibuat',
+      state: 'completed',
+      statusText: 'Selesai',
+    },
+    {
+      key: 'payment',
+      label: 'Pembayaran Diterima',
+      state: paymentStepState,
+      statusText:
+        paymentStepState === 'completed'
+          ? 'Lunas'
+          : paymentStepState === 'failed'
+            ? order.status === 'expired' || order.payment_status === 'expired'
+              ? 'Kedaluwarsa'
+              : 'Gagal / Dibatalkan'
+            : 'Menunggu pembayaran',
+    },
+    {
+      key: 'fulfillment',
+      label: 'Proses Pengiriman Top-Up',
+      state: topUpStepState,
+      statusText:
+        topUpStepState === 'completed'
+          ? 'Selesai'
+          : topUpStepState === 'failed'
+            ? 'Gagal di provider'
+            : topUpStepState === 'current'
+              ? order.top_up_status === 'reconciling'
+                ? 'Memverifikasi provider'
+                : 'Sedang diproses'
+              : isPaymentFailed
+                ? 'Tidak dijalankan'
+                : 'Menunggu pembayaran',
+    },
+    {
+      key: 'success',
+      label: 'Top-Up Selesai',
+      state: doneStepState,
+      statusText:
+        doneStepState === 'completed'
+          ? 'Berhasil'
+          : isTopUpFailed || isPaymentFailed
+            ? 'Belum selesai'
+            : 'Menunggu',
+    },
+  ];
+}
+
+function OrderStatusTimeline({
+  order,
+}: {
+  order: Pick<Order, 'status' | 'payment_status' | 'top_up_status'>;
+}) {
+  const steps = buildOrderTimelineSteps(order);
 
   return (
     <div className="rounded-xl border border-border bg-background/60 p-4">
       <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        Progres Status Pesanan
+        Progres Pembayaran &amp; Pengiriman Top-Up
       </p>
 
-      {isTerminalFailure ? (
-        <div className="flex items-center gap-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
-          <XCircle className="h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
-          <span>
-            Pesanan berakhir dengan status{' '}
-            <strong className="font-semibold">
-              {status === 'failed' ? 'Gagal' : 'Kedaluwarsa'} ({status})
-            </strong>
-            .
-          </span>
-        </div>
-      ) : (
-        <ol>
-          {PROGRESSIVE_STEPS.map((step, index) => {
-            const isCompleted = currentStepIndex >= index;
-            const isCurrent = currentStepIndex === index;
-            const isPassed = currentStepIndex > index;
-            const isLast = index === PROGRESSIVE_STEPS.length - 1;
+      <ol>
+        {steps.map((step, index) => {
+          const isLast = index === steps.length - 1;
+          const isCompleted = step.state === 'completed';
+          const isCurrent = step.state === 'current';
+          const isFailed = step.state === 'failed';
 
-            return (
-              <li
-                key={step.status}
-                aria-current={isCurrent ? 'step' : undefined}
-                className="relative flex items-start gap-3.5 pb-5 last:pb-0"
-              >
-                {!isLast && (
-                  <span
-                    aria-hidden="true"
-                    className={`absolute top-6 bottom-0 left-2.75 border-l-2 border-dotted ${
-                      isPassed ? 'border-emerald-500/55' : 'border-border-strong'
-                    }`}
-                  />
-                )}
-
+          return (
+            <li
+              key={step.key}
+              aria-current={isCurrent ? 'step' : undefined}
+              className="relative flex items-start gap-3.5 pb-5 last:pb-0"
+            >
+              {!isLast && (
                 <span
-                  className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                    isCurrent
+                  aria-hidden="true"
+                  className={`absolute top-6 bottom-0 left-2.75 border-l-2 border-dotted ${
+                    isCompleted
+                      ? 'border-emerald-500/55'
+                      : isFailed
+                        ? 'border-rose-500/50'
+                        : 'border-border-strong'
+                  }`}
+                />
+              )}
+
+              <span
+                className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                  isFailed
+                    ? 'border-rose-400/80 bg-rose-500/20 text-rose-300'
+                    : isCurrent
                       ? 'border-cyan-400 bg-cyan-500/20 text-cyan-300 ring-4 ring-cyan-500/15'
                       : isCompleted
                         ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-300'
                         : 'border-border-strong bg-surface text-slate-500'
-                  }`}
-                >
-                  {isCurrent ? (
-                    <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" />
-                  ) : isCompleted ? (
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  ) : (
-                    <span className="h-2 w-2 rounded-full bg-slate-600" />
-                  )}
-                </span>
+                }`}
+              >
+                {isFailed ? (
+                  <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : isCurrent ? (
+                  <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" />
+                ) : isCompleted ? (
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <span className="h-2 w-2 rounded-full bg-slate-600" />
+                )}
+              </span>
 
-                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 pt-0.5">
-                  <span
-                    className={`text-xs font-semibold sm:text-sm ${
-                      isCurrent
+              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 pt-0.5">
+                <span
+                  className={`text-xs font-semibold sm:text-sm ${
+                    isFailed
+                      ? 'text-rose-300'
+                      : isCurrent
                         ? 'text-cyan-300'
                         : isCompleted
                           ? 'text-emerald-300'
                           : 'text-muted-foreground'
-                    }`}
-                  >
-                    {index + 1}. {step.label}
-                  </span>
+                  }`}
+                >
+                  {index + 1}. {step.label}
+                </span>
 
-                  <span
-                    className={`shrink-0 text-[11px] font-medium ${
-                      isCurrent
+                <span
+                  className={`shrink-0 text-[11px] font-medium ${
+                    isFailed
+                      ? 'text-rose-400'
+                      : isCurrent
                         ? 'text-cyan-400'
                         : isCompleted
                           ? 'text-emerald-400/90'
                           : 'text-slate-500'
-                    }`}
-                  >
-                    {isCurrent ? 'Status saat ini' : isCompleted ? 'Selesai' : 'Menunggu'}
-                  </span>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      )}
+                  }`}
+                >
+                  {step.statusText}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
@@ -167,9 +277,13 @@ function OrderConfirmationContent() {
     isLoading,
     isError,
     error,
-    refetch,
     isFetching,
-  } = useOrderDetailQuery(orderId);
+    isPollingActive,
+    isPollingTimedOut,
+    manualRefresh,
+  } = useOrderDetailWithPolling(orderId, {
+    includePendingPayment: true,
+  });
 
   const { data: game } = useGameDetailQuery(gameSlug);
 
@@ -248,9 +362,10 @@ function OrderConfirmationContent() {
                 <Button
                   type="button"
                   onClick={() => {
-                    void refetch();
+                    void manualRefresh();
                   }}
                   disabled={isFetching}
+                  aria-busy={isFetching}
                 >
                   <RefreshCw
                     className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`}
@@ -274,6 +389,7 @@ function OrderConfirmationContent() {
   }
 
   const statusMeta = getOrderStatusMeta(order.status);
+  const failureNotice = getOrderFailureNotice(order);
   const formattedCreatedAt = formatOrderTimestamp(order.created_at);
 
   return (
@@ -312,22 +428,69 @@ function OrderConfirmationContent() {
                   </p>
                   <h1 className="mt-1 text-xl font-bold text-foreground sm:text-2xl">
                     {order.status === 'pending'
-                      ? 'Pesanan Berhasil Dibuat'
+                      ? 'Menunggu Pembayaran'
                       : 'Detail Transaksi'}
                   </h1>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Data pesanan berikut bersumber langsung dari server.
+                    Status pembayaran dan status top-up bersumber langsung dari server.
                   </p>
                 </div>
               </div>
 
-              <Badge variant={statusMeta.badgeVariant} className="w-fit">
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>
-                  {statusMeta.label} ({order.status})
-                </span>
-              </Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={statusMeta.badgeVariant} className="w-fit">
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{statusMeta.label}</span>
+                </Badge>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    void manualRefresh();
+                  }}
+                  disabled={isFetching}
+                  aria-busy={isFetching}
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {isFetching ? 'Memeriksa...' : 'Periksa Status Terbaru'}
+                  </span>
+                </Button>
+              </div>
             </div>
+
+            {isPollingActive && (
+              <div
+                role="status"
+                className="flex items-center gap-2 rounded-xl border border-cyan-500/25 bg-cyan-500/10 px-3.5 py-2.5 text-xs text-cyan-200"
+              >
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-cyan-400" aria-hidden="true" />
+                <span>
+                  Memeriksa pembaruan status otomatis dari server setiap beberapa detik...
+                </span>
+              </div>
+            )}
+
+            {isPollingTimedOut && (
+              <Alert variant="info" title="Pembaruan Otomatis Dijeda">
+                Pemantauan otomatis berhenti setelah 2 menit untuk menjaga efisiensi. Klik tombol &quot;Periksa Status Terbaru&quot; kapan saja untuk mengecek status terkini dari server.
+              </Alert>
+            )}
+
+            {/* Separated Payment vs Top-Up Status */}
+            <OrderStatusBreakdown order={order} />
+
+            {/* Clear Failure / Paid-but-Failed Explanation */}
+            {failureNotice && (
+              <Alert variant={failureNotice.variant} title={failureNotice.title}>
+                {failureNotice.message}
+              </Alert>
+            )}
 
             {/* Optional Game Info Card if Slug Query Provided */}
             {game && (
@@ -349,7 +512,7 @@ function OrderConfirmationContent() {
             )}
 
             {/* Status Timeline */}
-            <OrderStatusTimeline status={order.status} />
+            <OrderStatusTimeline order={order} />
 
             {/* Order Snapshot Summary */}
             <dl className="space-y-3 border-b border-border pb-5 text-sm">
@@ -360,11 +523,11 @@ function OrderConfirmationContent() {
                 </dd>
               </div>
 
-              {!game && (
+              {!game && gameSlug && (
                 <div className="flex items-start justify-between gap-3">
                   <dt className="shrink-0 text-muted-foreground">Game</dt>
                   <dd className="min-w-0 wrap-break-word text-right font-medium text-slate-200">
-                    {gameSlug || 'Top Up Game'}
+                    {gameSlug}
                   </dd>
                 </div>
               )}
@@ -395,7 +558,7 @@ function OrderConfirmationContent() {
               <div className="flex items-start justify-between gap-4">
                 <dt className="text-muted-foreground">Status Order</dt>
                 <dd className="text-right font-semibold text-foreground">
-                  {statusMeta.label} ({order.status})
+                  {statusMeta.label}
                 </dd>
               </div>
 
@@ -423,17 +586,17 @@ function OrderConfirmationContent() {
               <Alert
                 variant="warning"
                 role="status"
-                title="Pembayaran Belum Dilakukan"
+                title="Pembayaran Belum Selesai"
                 icon={<CreditCard className="h-4 w-4" />}
               >
-                Pesanan Anda saat ini berstatus menunggu pembayaran ({order.status}). Lanjutkan ke halaman pembayaran untuk menyelesaikan transaksi melalui Midtrans Sandbox.
+                Pesanan ini masih menunggu konfirmasi pembayaran. Lanjutkan ke halaman pembayaran untuk menyelesaikan transaksi melalui Midtrans Sandbox.
               </Alert>
             )}
 
             <div className="flex flex-col gap-3 sm:flex-row">
               {order.status === 'pending' && (
                 <Link
-                  href={`/payment/${encodeURIComponent(String(order.id))}`}
+                  href={buildPostOrderPaymentUrl(order.id, gameSlug)}
                   className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                 >
                   <CreditCard className="h-4 w-4" aria-hidden="true" />

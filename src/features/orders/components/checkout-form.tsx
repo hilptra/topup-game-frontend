@@ -24,6 +24,7 @@ import {
   useCreateOrderMutation,
   useValidateAccountMutation,
 } from '@/features/orders/hooks/use-orders';
+import { buildPostOrderPaymentUrl } from '@/features/orders/utils/checkout-navigation';
 import {
   createCheckoutSchema,
   type CheckoutFormInput,
@@ -317,8 +318,8 @@ export function CheckoutForm({ game, product }: CheckoutFormProps) {
 
         didSucceed = true;
         setHasSucceeded(true);
-        const confirmationUrl = `/orders/${encodeURIComponent(String(response.data.id))}?game=${encodeURIComponent(game.slug)}`;
-        router.push(confirmationUrl);
+        const paymentUrl = buildPostOrderPaymentUrl(response.data.id, game.slug);
+        router.push(paymentUrl);
       })(event);
     } catch (err: unknown) {
       handleOrderError(err);
@@ -556,12 +557,12 @@ export function CheckoutForm({ game, product }: CheckoutFormProps) {
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   <span>
-                    {hasSucceeded ? 'Mengalihkan ke Pesanan...' : 'Membuat Pesanan...'}
+                    {hasSucceeded ? 'Mengalihkan ke Pembayaran...' : 'Membuat Pesanan...'}
                   </span>
                 </>
               ) : (
                 <>
-                  <span>Lanjutkan ke Pesanan</span>
+                  <span>Buat Pesanan &amp; Lanjutkan Bayar</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </>
               )}

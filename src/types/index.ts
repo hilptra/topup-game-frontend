@@ -54,6 +54,11 @@ export interface Order {
   created_at: string | null;
 }
 
+export interface OrdersQueryParams {
+  page?: number;
+  per_page?: number;
+}
+
 export type PaymentStatus =
   | 'pending'
   | 'paid'

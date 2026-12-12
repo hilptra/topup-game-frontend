@@ -1,5 +1,5 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
-import type { ProductsQueryParams } from '@/types';
+import type { OrdersQueryParams, ProductsQueryParams } from '@/types';
 
 /**
  * Explicit allowlist of public catalog query namespaces that do not contain
@@ -26,6 +26,16 @@ export const queryKeys = {
   private: {
     me: () => ['auth', 'me'] as const,
     orders: () => ['orders'] as const,
+    ordersList: (params?: OrdersQueryParams) =>
+      [
+        'orders',
+        'list',
+        {
+          page: params?.page ?? 1,
+          per_page: params?.per_page ?? 15,
+        },
+      ] as const,
+    orderDetail: (orderId: number) => ['orders', 'detail', orderId] as const,
   },
 } as const;
 

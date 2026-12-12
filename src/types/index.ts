@@ -31,6 +31,10 @@ export interface Game {
   products?: Product[];
 }
 
+export interface GameDetail extends Omit<Game, 'products'> {
+  products: Product[];
+}
+
 export type OrderStatus =
   | 'pending'
   | 'paid'

@@ -1,0 +1,99 @@
+'use client';
+
+import { useState } from 'react';
+import Image from 'next/image';
+import { Gamepad2 } from 'lucide-react';
+
+interface GameThumbnailProps {
+  name: string;
+  thumbnail: string | null;
+  sizes?: string;
+}
+
+function getThumbnailInfo(thumbnail: string | null): {
+  type: 'local' | 'external' | 'none';
+  src?: string;
+} {
+  if (!thumbnail) {
+    return { type: 'none' };
+  }
+
+  const trimmed = thumbnail.trim();
+  if (!trimmed) {
+    return { type: 'none' };
+  }
+
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.includes('\\')) {
+    return { type: 'local', src: trimmed };
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return { type: 'external', src: parsed.toString() };
+    }
+  } catch {
+    return { type: 'none' };
+  }
+
+  return { type: 'none' };
+}
+
+function getGameInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) {
+    return 'GM';
+  }
+  if (words.length === 1) {
+    return words[0].slice(0, 2).toUpperCase();
+  }
+
+  return `${words[0][0]}${words[1][0]}`.toUpperCase();
+}
+
+export function GameThumbnail({
+  name,
+  thumbnail,
+  sizes = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw',
+}: GameThumbnailProps) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const thumbnailInfo = getThumbnailInfo(thumbnail);
+  const showImage = thumbnailInfo.type !== 'none' && !imageFailed && thumbnailInfo.src;
+
+  if (showImage && thumbnailInfo.type === 'local') {
+    return (
+      <Image
+        src={thumbnailInfo.src!}
+        alt={name}
+        fill
+        sizes={sizes}
+        onError={() => setImageFailed(true)}
+        className="object-cover"
+      />
+    );
+  }
+
+  if (showImage && thumbnailInfo.type === 'external') {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={thumbnailInfo.src}
+        alt={name}
+        loading="lazy"
+        onError={() => setImageFailed(true)}
+        className="h-full w-full object-cover"
+      />
+    );
+  }
+
+  return (
+    <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-linear-to-br from-[#0B1736] to-[#162958] text-white">
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/15 bg-white/10">
+        <Gamepad2 className="h-6 w-6 text-orange-400" aria-hidden="true" />
+      </div>
+      <span className="text-xs font-bold tracking-wider text-slate-300">
+        {getGameInitials(name)}
+      </span>
+    </div>
+  );
+}

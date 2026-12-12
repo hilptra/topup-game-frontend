@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { catalogService } from '@/features/catalog/services/catalog.service';
 import { queryKeys } from '@/lib/query-keys';
-import type { Game, PaginatedResponse, Product, ProductsQueryParams } from '@/types';
+import type { Game, GameDetail, PaginatedResponse, Product, ProductsQueryParams } from '@/types';
 
 export function useGamesQuery() {
   return useQuery<Game[]>({
@@ -18,11 +18,14 @@ export function useGamesQuery() {
 export function useGameDetailQuery(slug: string) {
   const normalizedSlug = slug.trim();
 
-  return useQuery<Game>({
+  return useQuery<GameDetail>({
     queryKey: queryKeys.public.gameDetail(normalizedSlug),
     queryFn: async () => {
       const response = await catalogService.getGameBySlug(normalizedSlug);
-      return response.data;
+      return {
+        ...response.data,
+        products: Array.isArray(response.data.products) ? response.data.products : [],
+      };
     },
     enabled: normalizedSlug.length > 0,
   });

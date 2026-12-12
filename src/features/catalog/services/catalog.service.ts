@@ -2,6 +2,7 @@ import api, { ApiError } from '@/lib/axios';
 import type {
   ApiResponse,
   Game,
+  GameDetail,
   PaginatedResponse,
   Product,
   ProductsQueryParams,
@@ -35,7 +36,7 @@ export const catalogService = {
     return response.data;
   },
 
-  async getGameBySlug(slug: string): Promise<ApiResponse<Game>> {
+  async getGameBySlug(slug: string): Promise<ApiResponse<GameDetail>> {
     const normalizedSlug = slug.trim();
     if (!normalizedSlug) {
       throw new ApiError({
@@ -44,7 +45,7 @@ export const catalogService = {
       });
     }
 
-    const response = await api.get<ApiResponse<Game>>(
+    const response = await api.get<ApiResponse<GameDetail>>(
       `/games/${encodeURIComponent(normalizedSlug)}`
     );
     return response.data;

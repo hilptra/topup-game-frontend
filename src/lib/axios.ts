@@ -1,8 +1,23 @@
-import axios, { AxiosError, type AxiosResponse } from 'axios';
+import axios, { AxiosError, type AxiosRequestConfig, type AxiosResponse } from 'axios';
+import { clearStoredToken, getStoredToken } from '@/lib/token-storage';
 import type { ApiErrorCode, ApiErrorResponse } from '@/types';
 
 const API_TIMEOUT_MS = 15_000;
-const TOKEN_STORAGE_KEY = 'token';
+
+function extractAuthorizationHeader(headers: AxiosRequestConfig['headers']): string | undefined {
+  if (!headers) {
+    return undefined;
+  }
+
+  if (typeof (headers as { get?: unknown }).get === 'function') {
+    const value = (headers as { get: (name: string) => unknown }).get('Authorization');
+    return typeof value === 'string' ? value : undefined;
+  }
+
+  const record = headers as Record<string, unknown>;
+  const value = record.Authorization ?? record.authorization;
+  return typeof value === 'string' ? value : undefined;
+}
 
 export class ApiError extends Error {
   public readonly status?: number;
@@ -88,11 +103,9 @@ api.interceptors.request.use((config) => {
   // Note: Bearer token is stored in localStorage to match Sanctum PAT auth.
   // Avoid any unsafe HTML injection (XSS) anywhere in the client, as scripts in
   // the same origin can read localStorage.
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+  const token = getStoredToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
   }
 
   return config;
@@ -131,8 +144,13 @@ function normalizeAxiosError(error: AxiosError<Partial<ApiErrorResponse>>): ApiE
       : undefined;
 
   if (status === 401) {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
+    const sentAuth = extractAuthorizationHeader(error.config?.headers);
+    const currentToken = getStoredToken();
+
+    // Only clear active token if the failing request carried that same active token;
+    // never let a late 401 from a stale request wipe a newly established session.
+    if (currentToken && sentAuth === `Bearer ${currentToken}`) {
+      clearStoredToken();
     }
 
     return new ApiError({

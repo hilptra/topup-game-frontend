@@ -1,36 +1,50 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Mail, Lock, Eye, EyeOff, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
-import api, { getApiErrorMessage } from '@/lib/axios';
-import { loginSchema, type LoginInput } from '@/lib/validations/auth';
+import { Mail, Lock, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
 import AuthShell from '@/components/auth/auth-shell';
-import type { ApiResponse, AuthData } from '@/types';
+import { RedirectIfAuthenticated } from '@/features/auth/components/auth-guard';
+import { FormField } from '@/features/auth/components/form-field';
+import { useAuth } from '@/features/auth/hooks/use-auth';
+import { loginSchema, type LoginInput } from '@/features/auth/validations/auth.schema';
+import { extractFormError, getSafeRedirectPath } from '@/lib/form-errors';
 
-export default function LoginPage() {
+function LoginFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { login } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
 
   const onSubmit = async (data: LoginInput) => {
+    if (isSubmitting) {
+      return;
+    }
+
     setServerError(null);
+
     try {
-      const response = await api.post<ApiResponse<AuthData>>('/auth/login', data);
-      localStorage.setItem('token', response.data.data.token);
-      router.push('/');
+      await login(data);
+      const target = getSafeRedirectPath(searchParams.get('redirect'), '/');
+      router.replace(target);
     } catch (err: unknown) {
       setServerError(
-        getApiErrorMessage(err, 'Email atau password salah. Silakan periksa kembali.')
+        extractFormError(
+          err,
+          setError,
+          ['email', 'password'],
+          'Email atau password salah. Silakan periksa kembali.'
+        )
       );
     }
   };
@@ -45,78 +59,56 @@ export default function LoginPage() {
           <h2 className="text-2xl font-bold text-white tracking-tight">Masuk ke Akun</h2>
           <p className="text-sm text-slate-400 mt-1">
             Belum punya akun?{' '}
-            <Link href="/register" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors underline-offset-4 hover:underline">
+            <Link
+              href="/register"
+              className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors underline-offset-4 hover:underline"
+            >
               Daftar sekarang
             </Link>
           </p>
         </div>
 
         {serverError && (
-          <div className="mb-6 flex items-start gap-3 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">
+          <div
+            role="alert"
+            className="mb-6 flex items-start gap-3 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm"
+          >
             <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
             <span>{serverError}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          {/* Email Input */}
-          <div className="space-y-1.5">
-            <label htmlFor="email" className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-              Alamat Email
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                <Mail className="w-4 h-4" />
-              </div>
-              <input
-                id="email"
-                type="email"
-                placeholder="nama@email.com"
-                {...register('email')}
-                className="w-full bg-slate-950/60 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-all"
-              />
-            </div>
-            {errors.email && (
-              <p className="text-xs text-rose-400 mt-1">{errors.email.message}</p>
-            )}
-          </div>
+          <FormField
+            id="email"
+            label="Alamat Email"
+            type="email"
+            autoComplete="email"
+            placeholder="nama@email.com"
+            icon={<Mail className="w-4 h-4" />}
+            registration={register('email')}
+            error={errors.email?.message}
+          />
 
-          {/* Password Input */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Password
-              </label>
-              <Link href="/forgot-password" className="text-xs text-slate-400 hover:text-indigo-400 transition-colors">
+          <FormField
+            id="password"
+            label="Password"
+            isPassword
+            autoComplete="current-password"
+            placeholder="••••••••"
+            icon={<Lock className="w-4 h-4" />}
+            registration={register('password')}
+            error={errors.password?.message}
+            labelAction={
+              <Link
+                href="/forgot-password"
+                className="text-xs text-slate-400 hover:text-indigo-400 transition-colors"
+              >
                 Lupa password?
               </Link>
-            </div>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                <Lock className="w-4 h-4" />
-              </div>
-              <input
-                id="password"
-                type={showPassword ? 'text' : 'password'}
-                placeholder="••••••••"
-                {...register('password')}
-                className="w-full bg-slate-950/60 border border-slate-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-all"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
-                tabIndex={-1}
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-            {errors.password && (
-              <p className="text-xs text-rose-400 mt-1">{errors.password.message}</p>
-            )}
-          </div>
+            }
+          />
 
-          {/* Submit Button */}
           <button
             type="submit"
             disabled={isSubmitting}
@@ -137,5 +129,15 @@ export default function LoginPage() {
         </form>
       </div>
     </AuthShell>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <RedirectIfAuthenticated>
+        <LoginFormContent />
+      </RedirectIfAuthenticated>
+    </Suspense>
   );
 }

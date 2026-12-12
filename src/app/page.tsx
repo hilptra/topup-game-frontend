@@ -2,11 +2,12 @@
 
 import { useQuery } from '@tanstack/react-query';
 import api, { getApiErrorMessage } from '@/lib/axios';
+import { queryKeys } from '@/lib/query-keys';
 import type { ApiResponse, Game } from '@/types';
 
 export default function Home() {
   const { data, isLoading, error } = useQuery({
-    queryKey: ['games'],
+    queryKey: queryKeys.public.games(),
     queryFn: async () => {
       const response = await api.get<ApiResponse<Game[]>>('/games');
       return response.data.data;

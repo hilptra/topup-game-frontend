@@ -1,37 +1,50 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { User, Mail, Lock, Eye, EyeOff, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
-import api, { getApiErrorMessage } from '@/lib/axios';
-import { registerSchema, type RegisterInput } from '@/lib/validations/auth';
+import { User, Mail, Lock, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
 import AuthShell from '@/components/auth/auth-shell';
-import type { ApiResponse, AuthData } from '@/types';
+import { RedirectIfAuthenticated } from '@/features/auth/components/auth-guard';
+import { FormField } from '@/features/auth/components/form-field';
+import { useAuth } from '@/features/auth/hooks/use-auth';
+import { registerSchema, type RegisterInput } from '@/features/auth/validations/auth.schema';
+import { extractFormError, getSafeRedirectPath } from '@/lib/form-errors';
 
-export default function RegisterPage() {
+function RegisterFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { register: registerUser } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<RegisterInput>({ resolver: zodResolver(registerSchema) });
 
   const onSubmit = async (data: RegisterInput) => {
+    if (isSubmitting) {
+      return;
+    }
+
     setServerError(null);
+
     try {
-      const response = await api.post<ApiResponse<AuthData>>('/auth/register', data);
-      localStorage.setItem('token', response.data.data.token);
-      router.push('/');
+      await registerUser(data);
+      const target = getSafeRedirectPath(searchParams.get('redirect'), '/');
+      router.replace(target);
     } catch (err: unknown) {
       setServerError(
-        getApiErrorMessage(err, 'Gagal mendaftar. Silakan periksa data yang dimasukkan.')
+        extractFormError(
+          err,
+          setError,
+          ['name', 'email', 'password', 'password_confirmation'],
+          'Gagal mendaftar. Silakan periksa data yang dimasukkan.'
+        )
       );
     }
   };
@@ -46,125 +59,69 @@ export default function RegisterPage() {
           <h2 className="text-2xl font-bold text-white tracking-tight">Buat Akun Baru</h2>
           <p className="text-sm text-slate-400 mt-1">
             Sudah punya akun?{' '}
-            <Link href="/login" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors underline-offset-4 hover:underline">
+            <Link
+              href="/login"
+              className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors underline-offset-4 hover:underline"
+            >
               Masuk di sini
             </Link>
           </p>
         </div>
 
         {serverError && (
-          <div className="mb-6 flex items-start gap-3 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">
+          <div
+            role="alert"
+            className="mb-6 flex items-start gap-3 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm"
+          >
             <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
             <span>{serverError}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          {/* Nama Input */}
-          <div className="space-y-1.5">
-            <label htmlFor="name" className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-              Nama Lengkap
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                <User className="w-4 h-4" />
-              </div>
-              <input
-                id="name"
-                type="text"
-                placeholder="Nama Anda"
-                {...register('name')}
-                className="w-full bg-slate-950/60 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-all"
-              />
-            </div>
-            {errors.name && (
-              <p className="text-xs text-rose-400 mt-1">{errors.name.message}</p>
-            )}
-          </div>
+          <FormField
+            id="name"
+            label="Nama Lengkap"
+            autoComplete="name"
+            placeholder="Nama Anda"
+            icon={<User className="w-4 h-4" />}
+            registration={register('name')}
+            error={errors.name?.message}
+          />
 
-          {/* Email Input */}
-          <div className="space-y-1.5">
-            <label htmlFor="email" className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-              Alamat Email
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                <Mail className="w-4 h-4" />
-              </div>
-              <input
-                id="email"
-                type="email"
-                placeholder="nama@email.com"
-                {...register('email')}
-                className="w-full bg-slate-950/60 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-all"
-              />
-            </div>
-            {errors.email && (
-              <p className="text-xs text-rose-400 mt-1">{errors.email.message}</p>
-            )}
-          </div>
+          <FormField
+            id="email"
+            label="Alamat Email"
+            type="email"
+            autoComplete="email"
+            placeholder="nama@email.com"
+            icon={<Mail className="w-4 h-4" />}
+            registration={register('email')}
+            error={errors.email?.message}
+          />
 
-          {/* Password Input */}
-          <div className="space-y-1.5">
-            <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-              Password
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                <Lock className="w-4 h-4" />
-              </div>
-              <input
-                id="password"
-                type={showPassword ? 'text' : 'password'}
-                placeholder="Minimal 8 karakter"
-                {...register('password')}
-                className="w-full bg-slate-950/60 border border-slate-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-all"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
-                tabIndex={-1}
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-            {errors.password && (
-              <p className="text-xs text-rose-400 mt-1">{errors.password.message}</p>
-            )}
-          </div>
+          <FormField
+            id="password"
+            label="Password"
+            isPassword
+            autoComplete="new-password"
+            placeholder="Minimal 8 karakter"
+            icon={<Lock className="w-4 h-4" />}
+            registration={register('password')}
+            error={errors.password?.message}
+          />
 
-          {/* Konfirmasi Password Input */}
-          <div className="space-y-1.5">
-            <label htmlFor="password_confirmation" className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-              Konfirmasi Password
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                <Lock className="w-4 h-4" />
-              </div>
-              <input
-                id="password_confirmation"
-                type={showConfirmPassword ? 'text' : 'password'}
-                placeholder="Ulangi password di atas"
-                {...register('password_confirmation')}
-                className="w-full bg-slate-950/60 border border-slate-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-all"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
-                tabIndex={-1}
-              >
-                {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-            {errors.password_confirmation && (
-              <p className="text-xs text-rose-400 mt-1">{errors.password_confirmation.message}</p>
-            )}
-          </div>
+          <FormField
+            id="password_confirmation"
+            label="Konfirmasi Password"
+            isPassword
+            autoComplete="new-password"
+            placeholder="Ulangi password di atas"
+            icon={<Lock className="w-4 h-4" />}
+            registration={register('password_confirmation')}
+            error={errors.password_confirmation?.message}
+          />
 
-          {/* Submit Button */}
           <button
             type="submit"
             disabled={isSubmitting}
@@ -185,5 +142,15 @@ export default function RegisterPage() {
         </form>
       </div>
     </AuthShell>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={null}>
+      <RedirectIfAuthenticated>
+        <RegisterFormContent />
+      </RedirectIfAuthenticated>
+    </Suspense>
   );
 }

@@ -1,4 +1,5 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import type { ProductsQueryParams } from '@/types';
 
 /**
  * Explicit allowlist of public catalog query namespaces that do not contain
@@ -10,11 +11,17 @@ const PUBLIC_QUERY_NAMESPACES = new Set<string>(['public', 'games', 'products'])
 export const queryKeys = {
   public: {
     games: () => ['public', 'games'] as const,
-    gameDetail: (slug: string) => ['public', 'games', slug] as const,
-    products: (gameId?: number) =>
-      gameId !== undefined
-        ? (['public', 'products', gameId] as const)
-        : (['public', 'products'] as const),
+    gameDetail: (slug: string) => ['public', 'games', 'detail', slug] as const,
+    products: (params?: ProductsQueryParams) =>
+      [
+        'public',
+        'products',
+        {
+          game_id: params?.game_id ?? null,
+          page: params?.page ?? null,
+          per_page: params?.per_page ?? null,
+        },
+      ] as const,
   },
   private: {
     me: () => ['auth', 'me'] as const,

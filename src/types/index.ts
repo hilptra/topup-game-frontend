@@ -16,6 +16,12 @@ export interface Product {
   price: string;
 }
 
+export interface ProductsQueryParams {
+  game_id?: number;
+  page?: number;
+  per_page?: number;
+}
+
 export interface Game {
   id: number;
   name: string;

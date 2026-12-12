@@ -8,7 +8,7 @@ import { getSafeRedirectPath } from '@/lib/form-errors';
 
 function AuthLoadingScreen() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 text-muted-foreground">
       <Loader2 className="h-6 w-6 animate-spin text-indigo-400" aria-hidden="true" />
       <p className="text-sm font-medium">Memeriksa sesi akun...</p>
     </div>

@@ -57,16 +57,7 @@ export default function HomePage() {
   return (
     <AppShell>
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-border bg-linear-to-b from-surface via-background to-background">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-28 left-1/4 h-72 w-72 rounded-full bg-indigo-600/15 blur-[110px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 right-1/5 h-64 w-64 rounded-full bg-cyan-500/10 blur-[100px]"
-        />
-
+      <section className="relative overflow-hidden border-b border-border bg-linear-to-b from-surface/65 via-surface/25 to-transparent">
         <div className="relative mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-11 lg:px-8 lg:py-14">
           <div className="max-w-3xl">
             <Badge variant="primary" className="mb-3 px-2.5 py-0.5 sm:mb-4 sm:px-3 sm:py-1">

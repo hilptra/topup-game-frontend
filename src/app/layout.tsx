@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import QueryProvider from '@/components/providers/query-provider';
 import { AuthProvider } from '@/components/providers/auth-provider';
+import { GlobalAnimatedBackground } from '@/components/layout/global-animated-background';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -24,11 +25,14 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="id" className="dark">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} relative min-h-screen bg-background font-sans text-foreground antialiased`}
       >
-        <QueryProvider>
-          <AuthProvider>{children}</AuthProvider>
-        </QueryProvider>
+        <GlobalAnimatedBackground />
+        <div className="relative z-10 min-h-screen">
+          <QueryProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </QueryProvider>
+        </div>
       </body>
     </html>
   );

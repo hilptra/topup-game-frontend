@@ -16,17 +16,9 @@ export default function AuthShell({
   children,
 }: AuthShellProps) {
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden bg-background font-sans text-foreground lg:flex-row">
+    <div className="flex min-h-screen flex-col overflow-x-hidden font-sans text-foreground lg:flex-row">
       {/* Left Column - Gaming Branding */}
-      <div className="relative flex flex-col justify-between overflow-hidden border-b border-border bg-linear-to-br from-surface via-background to-[#13142C] p-5 sm:p-8 lg:w-[46%] lg:border-b-0 lg:border-r lg:p-14 xl:w-[48%]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-indigo-600/15 blur-[110px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-10 right-10 h-64 w-64 rounded-full bg-cyan-500/10 blur-[100px]"
-        />
+      <div className="relative flex flex-col justify-between overflow-hidden border-b border-border bg-linear-to-br from-surface/75 via-surface/35 to-transparent p-5 sm:p-8 lg:w-[46%] lg:border-b-0 lg:border-r lg:p-14 xl:w-[48%]">
 
         {/* Brand Logo */}
         <div className="relative z-10 flex items-center justify-between gap-4">
@@ -109,12 +101,7 @@ export default function AuthShell({
       </div>
 
       {/* Right Column - Form Container */}
-      <main className="relative flex flex-1 items-center justify-center bg-background p-4 sm:p-8 lg:p-16">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-500/5 blur-[120px]"
-        />
-
+      <main className="relative flex flex-1 items-center justify-center p-4 sm:p-8 lg:p-16">
         <div className="relative z-10 w-full max-w-md">{children}</div>
       </main>
     </div>

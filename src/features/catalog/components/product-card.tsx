@@ -15,7 +15,11 @@ interface ProductCardProps {
 export function ProductCard({ product, isSelected, onSelect }: ProductCardProps) {
   const isPriceValid = parsePrice(product.price) !== null;
   const formattedPrice = formatRupiah(product.price);
-  const productTypeLabel = getProductTypeLabel(product.product_type);
+  const showTypeBadge =
+    product.product_type === 'membership' || product.product_type === 'wallet_balance';
+  const productTypeLabel = showTypeBadge
+    ? getProductTypeLabel(product.product_type)
+    : null;
 
   const handleClick = () => {
     if (!isPriceValid) {
@@ -56,7 +60,7 @@ export function ProductCard({ product, isSelected, onSelect }: ProductCardProps)
 
         {productTypeLabel && (
           <Badge
-            variant={product.product_type === 'membership' ? 'primary' : 'neutral'}
+            variant={product.product_type === 'membership' ? 'primary' : 'cyan'}
             className="px-2 py-0 text-[10px] leading-4 sm:text-[11px]"
           >
             {productTypeLabel}

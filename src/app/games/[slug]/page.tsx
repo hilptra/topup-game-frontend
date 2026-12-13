@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Info,
+  RotateCcw,
   Search,
   ShoppingBag,
   Sparkles,
@@ -18,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { SectionHeader } from '@/components/ui/page-header';
+import { SelectField, type SelectOption } from '@/components/ui/select';
 import {
   EmptyProductSearchState,
   EmptyProductsState,
@@ -209,18 +211,26 @@ function GameDetailContent({ slug }: { slug: string }) {
               </div>
 
               <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2.5">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <Badge variant="primary" className="px-2 py-0.5 text-[11px] sm:px-2.5 sm:text-xs">
                     <Sparkles className="h-3 w-3 text-cyan-400" aria-hidden="true" />
                     <span>Top Up Resmi</span>
                   </Badge>
                   {game.platforms?.map((platform) => (
-                    <Badge key={platform.slug} variant="cyan" className="px-2 py-0.5 text-[11px]">
+                    <Badge
+                      key={platform.slug}
+                      variant="cyan"
+                      className="hidden px-2 py-0.5 text-[11px] sm:inline-flex"
+                    >
                       {platform.name}
                     </Badge>
                   ))}
                   {game.genres?.map((genre) => (
-                    <Badge key={genre.slug} variant="neutral" className="px-2 py-0.5 text-[11px]">
+                    <Badge
+                      key={genre.slug}
+                      variant="neutral"
+                      className="hidden px-2 py-0.5 text-[11px] sm:inline-flex"
+                    >
                       {genre.name}
                     </Badge>
                   ))}
@@ -228,6 +238,17 @@ function GameDetailContent({ slug }: { slug: string }) {
                 <h1 className="line-clamp-2 wrap-break-word text-xl font-extrabold tracking-tight text-foreground sm:text-3xl">
                   {game.name}
                 </h1>
+                {((game.platforms && game.platforms.length > 0) ||
+                  (game.genres && game.genres.length > 0)) && (
+                  <p className="text-[11px] font-medium text-muted-foreground sm:hidden">
+                    {[
+                      game.platforms?.map((platform) => platform.name).join(' · '),
+                      game.genres?.map((genre) => genre.name).join(', '),
+                    ]
+                      .filter(Boolean)
+                      .join(' • ')}
+                  </p>
+                )}
                 <div className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-border-strong/80 bg-background/60 px-2.5 py-1.5 text-[11px] text-slate-300 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-sm">
                   <Info
                     className="h-3.5 w-3.5 shrink-0 text-cyan-400 sm:h-4 sm:w-4"
@@ -269,18 +290,18 @@ function GameDetailContent({ slug }: { slug: string }) {
               />
 
               {(products.length > 0 || hasActiveFilters) && (
-                <div className="space-y-3 rounded-2xl border border-border bg-surface/70 p-3.5 sm:p-4">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div>
+                <div className="space-y-2.5 rounded-xl border border-border bg-surface/80 p-3 sm:space-y-3 sm:rounded-2xl sm:p-4">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
+                    <div className="col-span-2 md:col-span-1">
                       <label
                         htmlFor="product-search"
-                        className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300"
+                        className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-300"
                       >
                         Cari nominal
                       </label>
                       <div className="relative">
                         <Search
-                          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                           aria-hidden="true"
                         />
                         <Input
@@ -290,16 +311,16 @@ function GameDetailContent({ slug }: { slug: string }) {
                           value={searchTerm}
                           onChange={(e) => setSearchTerm(e.target.value)}
                           placeholder="Cari nominal, mis. 86 Diamonds"
-                          className="pl-10 pr-10"
+                          className="min-h-10 rounded-lg pl-9 pr-9 text-xs sm:min-h-11 sm:pl-10 sm:pr-10 sm:text-sm"
                         />
                         {searchTerm && (
                           <button
                             type="button"
                             onClick={() => setSearchTerm('')}
                             aria-label="Hapus pencarian"
-                            className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                            className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                           >
-                            <X className="h-4 w-4" aria-hidden="true" />
+                            <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
                           </button>
                         )}
                       </div>
@@ -307,51 +328,53 @@ function GameDetailContent({ slug }: { slug: string }) {
 
                     <div>
                       <label
+                        id="product-type-label"
                         htmlFor="product-type-filter"
-                        className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300"
+                        className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-300"
                       >
                         Tipe produk
                       </label>
-                      <select
+                      <SelectField
                         id="product-type-filter"
+                        labelId="product-type-label"
                         value={selectedProductType}
-                        onChange={(e) => {
-                          const value = e.target.value;
+                        onValueChange={(value) => {
                           setSelectedProductType(isProductType(value) ? value : '');
                         }}
-                        className="min-h-11 w-full rounded-xl border border-border-strong/80 bg-background/80 px-3.5 py-2.5 text-sm text-foreground transition-colors focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
-                      >
-                        <option value="">Semua Tipe</option>
-                        {PRODUCT_TYPE_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
+                        options={
+                          [
+                            { value: '', label: 'Semua Tipe' },
+                            ...PRODUCT_TYPE_OPTIONS,
+                          ] satisfies SelectOption[]
+                        }
+                        placeholder="Semua Tipe"
+                      />
                     </div>
 
                     <div>
                       <label
+                        id="product-sort-label"
                         htmlFor="product-sort"
-                        className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300"
+                        className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-300"
                       >
                         Urutkan harga
                       </label>
-                      <select
+                      <SelectField
                         id="product-sort"
+                        labelId="product-sort-label"
                         value={sortOption}
-                        onChange={(e) => {
-                          const value = e.target.value;
+                        onValueChange={(value) => {
                           if (isProductSortOption(value)) {
                             setSortOption(value);
                           }
                         }}
-                        className="min-h-11 w-full rounded-xl border border-border-strong/80 bg-background/80 px-3.5 py-2.5 text-sm text-foreground transition-colors focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
-                      >
-                        <option value="default">Urutan bawaan</option>
-                        <option value="price_asc">Harga termurah</option>
-                        <option value="price_desc">Harga termahal</option>
-                      </select>
+                        options={[
+                          { value: 'default', label: 'Urutan bawaan' },
+                          { value: 'price_asc', label: 'Harga termurah' },
+                          { value: 'price_desc', label: 'Harga termahal' },
+                        ]}
+                        placeholder="Urutan bawaan"
+                      />
                     </div>
                   </div>
 
@@ -362,9 +385,10 @@ function GameDetailContent({ slug }: { slug: string }) {
                         variant="outline"
                         size="xs"
                         onClick={handleResetFilters}
-                        className="min-h-9 px-3"
+                        className="min-h-8 rounded-lg px-2.5 text-xs sm:min-h-9 sm:px-3"
                       >
-                        Reset Filter
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Reset Filter</span>
                       </Button>
                     </div>
                   )}

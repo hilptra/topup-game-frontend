@@ -39,14 +39,9 @@ export function GameCard({ game }: GameCardProps) {
             <p className="mt-1 line-clamp-1 text-[11px] text-muted-foreground sm:text-xs">
               {platformSummary ?? (game.requires_server_id ? 'User ID & Server ID' : 'User ID')}
             </p>
-            {primaryGenre && (
-              <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-indigo-300/90">
-                {primaryGenre}
-              </p>
-            )}
           </div>
 
-          <div className="mt-3 flex items-center justify-between border-t border-border/80 pt-2.5 sm:mt-4 sm:pt-3">
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/80 pt-2.5 sm:mt-4 sm:pt-3">
             <span className="inline-flex w-fit items-center gap-1 rounded-lg bg-indigo-500/15 px-2.5 py-1 text-[11px] font-semibold text-indigo-300 transition-colors group-hover:bg-indigo-500/25 group-hover:text-cyan-300 sm:text-xs">
               <span>Top Up</span>
               <ChevronRight
@@ -54,6 +49,12 @@ export function GameCard({ game }: GameCardProps) {
                 aria-hidden="true"
               />
             </span>
+
+            {primaryGenre && (
+              <span className="hidden truncate text-[11px] font-medium text-muted-foreground sm:inline-block">
+                {primaryGenre}
+              </span>
+            )}
           </div>
         </div>
       </article>

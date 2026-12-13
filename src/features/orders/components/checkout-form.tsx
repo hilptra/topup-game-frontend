@@ -25,6 +25,7 @@ import {
   useValidateAccountMutation,
 } from '@/features/orders/hooks/use-orders';
 import { buildPostOrderPaymentUrl } from '@/features/orders/utils/checkout-navigation';
+import { getGameAccountFieldGuidance } from '@/features/orders/utils/game-account-guidance';
 import {
   createCheckoutSchema,
   type CheckoutFormInput,
@@ -333,6 +334,10 @@ export function CheckoutForm({ game, product }: CheckoutFormProps) {
   const isBusy = createOrderMutation.isPending || hasSucceeded;
   const trimmedAccountDisplay = watchedAccountId.trim();
   const trimmedServerDisplay = watchedServerId.trim();
+  const accountGuidance = getGameAccountFieldGuidance(
+    game.slug,
+    game.requires_server_id
+  );
 
   return (
     <form onSubmit={handleFormSubmit} className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:gap-8">
@@ -344,10 +349,8 @@ export function CheckoutForm({ game, product }: CheckoutFormProps) {
               <h2 className="text-lg font-bold text-foreground">
                 1. Masukkan Detail Akun Game
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {game.requires_server_id
-                  ? 'Masukkan User ID dan Server ID akun game tujuan Anda.'
-                  : 'Masukkan User ID akun game tujuan Anda.'}
+              <p id="game_account_id-hint" className="mt-1 text-sm text-muted-foreground">
+                {accountGuidance.helperText}
               </p>
             </div>
 
@@ -357,16 +360,20 @@ export function CheckoutForm({ game, product }: CheckoutFormProps) {
                   htmlFor="game_account_id"
                   className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300"
                 >
-                  User ID Game
+                  {accountGuidance.accountLabel}
                 </label>
                 <Input
                   id="game_account_id"
                   type="text"
                   maxLength={100}
                   disabled={isBusy}
-                  placeholder="Contoh: 123456789"
+                  placeholder={accountGuidance.accountPlaceholder}
                   aria-invalid={Boolean(errors.game_account_id)}
-                  aria-describedby={errors.game_account_id ? 'game_account_id-error' : undefined}
+                  aria-describedby={
+                    errors.game_account_id
+                      ? 'game_account_id-error game_account_id-hint'
+                      : 'game_account_id-hint'
+                  }
                   {...register('game_account_id', {
                     onChange: resetPreviewStates,
                   })}
@@ -384,16 +391,20 @@ export function CheckoutForm({ game, product }: CheckoutFormProps) {
                     htmlFor="game_server_id"
                     className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300"
                   >
-                    Server ID
+                    {accountGuidance.serverLabel}
                   </label>
                   <Input
                     id="game_server_id"
                     type="text"
                     maxLength={100}
                     disabled={isBusy}
-                    placeholder="Contoh: 2001"
+                    placeholder={accountGuidance.serverPlaceholder}
                     aria-invalid={Boolean(errors.game_server_id)}
-                    aria-describedby={errors.game_server_id ? 'game_server_id-error' : undefined}
+                    aria-describedby={
+                      errors.game_server_id
+                        ? 'game_server_id-error game_account_id-hint'
+                        : 'game_account_id-hint'
+                    }
                     {...register('game_server_id', {
                       onChange: resetPreviewStates,
                     })}
@@ -514,7 +525,7 @@ export function CheckoutForm({ game, product }: CheckoutFormProps) {
               </div>
 
               <div className="flex items-start justify-between gap-3">
-                <dt className="text-muted-foreground">User ID Game</dt>
+                <dt className="text-muted-foreground">{accountGuidance.accountLabel}</dt>
                 <dd className="break-all text-right font-medium text-slate-200">
                   {trimmedAccountDisplay || '-'}
                 </dd>
@@ -522,7 +533,7 @@ export function CheckoutForm({ game, product }: CheckoutFormProps) {
 
               {game.requires_server_id && (
                 <div className="flex items-start justify-between gap-3">
-                  <dt className="text-muted-foreground">Server ID</dt>
+                  <dt className="text-muted-foreground">{accountGuidance.serverLabel}</dt>
                   <dd className="break-all text-right font-medium text-slate-200">
                     {trimmedServerDisplay || '-'}
                   </dd>

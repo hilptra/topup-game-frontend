@@ -4,6 +4,7 @@ import {
   buildOrderDetailUrl,
   buildPostOrderPaymentUrl,
 } from '@/features/orders/utils/checkout-navigation';
+import { getGameAccountFieldGuidance } from '@/features/orders/utils/game-account-guidance';
 import {
   buildOrderTimelineSteps,
   getOrderFailureNotice,
@@ -324,5 +325,59 @@ describe('Phase 5.2.3 Payment Edge-Case UX (Refund After Success & Late Settleme
     const notice = getOrderFailureNotice(order);
     assert.ok(notice !== null);
     assert.doesNotMatch(notice.message, /SQLSTATE|\/var\/www/i);
+  });
+});
+
+describe('Phase 5.2.9 Game Account Field Guidance', () => {
+  it('menyediakan helper kontekstual untuk seluruh 20 slug katalog dan fallback netral untuk slug tak dikenal', () => {
+    const ml = getGameAccountFieldGuidance('mobile-legends', true);
+    assert.equal(ml.accountLabel, 'User ID');
+    assert.equal(ml.serverLabel, 'Zone ID / Server ID');
+
+    const valorant = getGameAccountFieldGuidance('valorant', false);
+    assert.equal(valorant.accountLabel, 'Riot ID');
+    assert.match(valorant.helperText, /Riot ID/i);
+
+    const genshin = getGameAccountFieldGuidance('genshin-impact', true);
+    assert.equal(genshin.accountLabel, 'UID');
+    assert.equal(genshin.serverLabel, 'Server Region');
+
+    const coc = getGameAccountFieldGuidance('clash-of-clans', false);
+    assert.equal(coc.accountLabel, 'Player Tag');
+
+    const custom = getGameAccountFieldGuidance('unknown-game', false);
+    assert.equal(custom.accountLabel, 'User ID Game');
+    assert.equal(custom.helperText, 'Masukkan ID akun yang digunakan untuk menerima top-up.');
+
+    const allKnownSlugs = [
+      'mobile-legends',
+      'free-fire',
+      'pubg-mobile',
+      'call-of-duty-mobile',
+      'honor-of-kings',
+      'arena-of-valor',
+      'wild-rift',
+      'genshin-impact',
+      'honkai-star-rail',
+      'zenless-zone-zero',
+      'wuthering-waves',
+      'ragnarok-m',
+      'roblox',
+      'valorant',
+      'steam-wallet',
+      'minecraft',
+      'clash-of-clans',
+      'clash-royale',
+      'brawl-stars',
+      'sausage-man',
+    ];
+
+    for (const slug of allKnownSlugs) {
+      const guidance = getGameAccountFieldGuidance(slug, false);
+      assert.ok(guidance.accountLabel.length > 0);
+      assert.ok(guidance.accountPlaceholder.length > 0);
+      assert.ok(guidance.helperText.length > 0);
+      assert.doesNotMatch(guidance.helperText, /otomatis|terverifikasi/i);
+    }
   });
 });

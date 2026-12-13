@@ -27,12 +27,19 @@ import {
 } from '@/features/catalog/components/catalog-states';
 import { GameThumbnail } from '@/features/catalog/components/game-thumbnail';
 import { ProductCard } from '@/features/catalog/components/product-card';
-import { useGameDetailQuery } from '@/features/catalog/hooks/use-catalog';
+import {
+  useDebouncedValue,
+  useGameDetailQuery,
+} from '@/features/catalog/hooks/use-catalog';
+import {
+  PRODUCT_TYPE_OPTIONS,
+  hasActiveGameDetailFilters,
+  isProductSortOption,
+  isProductType,
+} from '@/features/catalog/utils/catalog-filters';
 import { formatRupiah, parsePrice } from '@/features/catalog/utils/format-currency';
 import { isApiError } from '@/lib/axios';
-import type { Product } from '@/types';
-
-type SortOption = 'default' | 'price_asc' | 'price_desc';
+import type { GameDetailQueryParams, Product, ProductSortOption, ProductType } from '@/types';
 
 function safeDecodeSlug(rawSlug: string | string[] | undefined): string {
   if (typeof rawSlug !== 'string') {
@@ -48,6 +55,25 @@ function safeDecodeSlug(rawSlug: string | string[] | undefined): string {
 
 function GameDetailContent({ slug }: { slug: string }) {
   const router = useRouter();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedProductType, setSelectedProductType] = useState<ProductType | ''>('');
+  const [sortOption, setSortOption] = useState<ProductSortOption>('default');
+  const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
+
+  const debouncedSearch = useDebouncedValue(searchTerm, 300);
+  const effectiveSearch = searchTerm.trim() === '' ? '' : debouncedSearch.trim();
+
+  const detailQueryParams = useMemo<GameDetailQueryParams>(
+    () => ({
+      q: effectiveSearch || undefined,
+      product_type: isProductType(selectedProductType) ? selectedProductType : undefined,
+      sort: sortOption,
+    }),
+    [effectiveSearch, selectedProductType, sortOption]
+  );
+
+  const hasActiveFilters = hasActiveGameDetailFilters(detailQueryParams);
+
   const {
     data: game,
     isLoading,
@@ -55,11 +81,8 @@ function GameDetailContent({ slug }: { slug: string }) {
     error,
     refetch,
     isFetching,
-  } = useGameDetailQuery(slug);
-
-  const [searchTerm, setSearchTerm] = useState('');
-  const [sortOption, setSortOption] = useState<SortOption>('default');
-  const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
+    isPlaceholderData,
+  } = useGameDetailQuery(slug, detailQueryParams);
 
   const products = useMemo(() => game?.products ?? [], [game?.products]);
   const [prevProducts, setPrevProducts] = useState(products);
@@ -91,38 +114,6 @@ function GameDetailContent({ slug }: { slug: string }) {
     return match;
   }, [products, selectedProductId]);
 
-  const filteredAndSortedProducts = useMemo(() => {
-    const normalizedQuery = searchTerm.trim().toLowerCase();
-    const matched = normalizedQuery
-      ? products.filter((product) =>
-          product.name.toLowerCase().includes(normalizedQuery)
-        )
-      : products;
-
-    if (sortOption === 'default') {
-      return matched;
-    }
-
-    const validPriceProducts: Product[] = [];
-    const invalidPriceProducts: Product[] = [];
-
-    for (const product of matched) {
-      if (parsePrice(product.price) !== null) {
-        validPriceProducts.push(product);
-      } else {
-        invalidPriceProducts.push(product);
-      }
-    }
-
-    const sortedValid = [...validPriceProducts].sort((a, b) => {
-      const priceA = parsePrice(a.price) ?? 0;
-      const priceB = parsePrice(b.price) ?? 0;
-      return sortOption === 'price_asc' ? priceA - priceB : priceB - priceA;
-    });
-
-    return [...sortedValid, ...invalidPriceProducts];
-  }, [products, searchTerm, sortOption]);
-
   const isNotFound =
     slug.length === 0 ||
     (isError && isApiError(error) && error.status === 404);
@@ -137,6 +128,7 @@ function GameDetailContent({ slug }: { slug: string }) {
 
   const handleResetFilters = () => {
     setSearchTerm('');
+    setSelectedProductType('');
     setSortOption('default');
   };
 
@@ -217,10 +209,22 @@ function GameDetailContent({ slug }: { slug: string }) {
               </div>
 
               <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2.5">
-                <Badge variant="primary" className="px-2 py-0.5 text-[11px] sm:px-2.5 sm:text-xs">
-                  <Sparkles className="h-3 w-3 text-cyan-400" aria-hidden="true" />
-                  <span>Top Up Resmi</span>
-                </Badge>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="primary" className="px-2 py-0.5 text-[11px] sm:px-2.5 sm:text-xs">
+                    <Sparkles className="h-3 w-3 text-cyan-400" aria-hidden="true" />
+                    <span>Top Up Resmi</span>
+                  </Badge>
+                  {game.platforms?.map((platform) => (
+                    <Badge key={platform.slug} variant="cyan" className="px-2 py-0.5 text-[11px]">
+                      {platform.name}
+                    </Badge>
+                  ))}
+                  {game.genres?.map((genre) => (
+                    <Badge key={genre.slug} variant="neutral" className="px-2 py-0.5 text-[11px]">
+                      {genre.name}
+                    </Badge>
+                  ))}
+                </div>
                 <h1 className="line-clamp-2 wrap-break-word text-xl font-extrabold tracking-tight text-foreground sm:text-3xl">
                   {game.name}
                 </h1>
@@ -251,75 +255,131 @@ function GameDetailContent({ slug }: { slug: string }) {
                 description={
                   products.length > 0
                     ? `${products.length} pilihan nominal tersedia`
-                    : 'Daftar nominal aktif untuk game ini'
+                    : hasActiveFilters
+                      ? 'Tidak ada nominal yang cocok dengan filter aktif'
+                      : 'Daftar nominal aktif untuk game ini'
+                }
+                rightSlot={
+                  isFetching && isPlaceholderData ? (
+                    <span className="text-xs text-muted-foreground" role="status" aria-live="polite">
+                      Memuat nominal...
+                    </span>
+                  ) : null
                 }
               />
 
-              {products.length > 0 && (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="product-search"
-                      className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300"
-                    >
-                      Cari nominal
-                    </label>
-                    <div className="relative">
-                      <Search
-                        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <Input
-                        id="product-search"
-                        type="text"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder="Cari nominal, mis. 86 Diamonds"
-                        className="pl-10 pr-10"
-                      />
-                      {searchTerm && (
-                        <button
-                          type="button"
-                          onClick={() => setSearchTerm('')}
-                          aria-label="Hapus pencarian"
-                          className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                        >
-                          <X className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      )}
+              {(products.length > 0 || hasActiveFilters) && (
+                <div className="space-y-3 rounded-2xl border border-border bg-surface/70 p-3.5 sm:p-4">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div>
+                      <label
+                        htmlFor="product-search"
+                        className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300"
+                      >
+                        Cari nominal
+                      </label>
+                      <div className="relative">
+                        <Search
+                          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <Input
+                          id="product-search"
+                          type="text"
+                          maxLength={100}
+                          value={searchTerm}
+                          onChange={(e) => setSearchTerm(e.target.value)}
+                          placeholder="Cari nominal, mis. 86 Diamonds"
+                          className="pl-10 pr-10"
+                        />
+                        {searchTerm && (
+                          <button
+                            type="button"
+                            onClick={() => setSearchTerm('')}
+                            aria-label="Hapus pencarian"
+                            className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                          >
+                            <X className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="product-type-filter"
+                        className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300"
+                      >
+                        Tipe produk
+                      </label>
+                      <select
+                        id="product-type-filter"
+                        value={selectedProductType}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setSelectedProductType(isProductType(value) ? value : '');
+                        }}
+                        className="min-h-11 w-full rounded-xl border border-border-strong/80 bg-background/80 px-3.5 py-2.5 text-sm text-foreground transition-colors focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                      >
+                        <option value="">Semua Tipe</option>
+                        {PRODUCT_TYPE_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="product-sort"
+                        className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300"
+                      >
+                        Urutkan harga
+                      </label>
+                      <select
+                        id="product-sort"
+                        value={sortOption}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (isProductSortOption(value)) {
+                            setSortOption(value);
+                          }
+                        }}
+                        className="min-h-11 w-full rounded-xl border border-border-strong/80 bg-background/80 px-3.5 py-2.5 text-sm text-foreground transition-colors focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                      >
+                        <option value="default">Urutan bawaan</option>
+                        <option value="price_asc">Harga termurah</option>
+                        <option value="price_desc">Harga termahal</option>
+                      </select>
                     </div>
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="product-sort"
-                      className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300"
-                    >
-                      Urutkan harga
-                    </label>
-                    <select
-                      id="product-sort"
-                      value={sortOption}
-                      onChange={(e) =>
-                        setSortOption(e.target.value as SortOption)
-                      }
-                      className="min-h-11 w-full rounded-xl border border-border-strong/80 bg-background/80 px-3.5 py-2.5 text-sm text-foreground transition-colors focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
-                    >
-                      <option value="default">Urutan bawaan</option>
-                      <option value="price_asc">Harga termurah</option>
-                      <option value="price_desc">Harga termahal</option>
-                    </select>
-                  </div>
+                  {hasActiveFilters && (
+                    <div className="flex justify-end border-t border-border/80 pt-2.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onClick={handleResetFilters}
+                        className="min-h-9 px-3"
+                      >
+                        Reset Filter
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
 
               {products.length === 0 ? (
-                <EmptyProductsState />
-              ) : filteredAndSortedProducts.length === 0 ? (
-                <EmptyProductSearchState onReset={handleResetFilters} />
+                hasActiveFilters ? (
+                  <EmptyProductSearchState onReset={handleResetFilters} />
+                ) : (
+                  <EmptyProductsState />
+                )
               ) : (
                 <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
-                  {filteredAndSortedProducts.map((product) => (
+                  {products.map((product) => (
                     <ProductCard
                       key={product.id}
                       product={product}

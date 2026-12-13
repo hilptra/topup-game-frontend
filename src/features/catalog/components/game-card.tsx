@@ -10,6 +10,13 @@ interface GameCardProps {
 }
 
 export function GameCard({ game }: GameCardProps) {
+  const platformSummary =
+    game.platforms && game.platforms.length > 0
+      ? game.platforms.map((platform) => platform.name).join(' · ')
+      : null;
+
+  const primaryGenre = game.genres?.[0]?.name ?? null;
+
   return (
     <Link
       href={`/games/${encodeURIComponent(game.slug)}`}
@@ -30,8 +37,13 @@ export function GameCard({ game }: GameCardProps) {
               {game.name}
             </h3>
             <p className="mt-1 line-clamp-1 text-[11px] text-muted-foreground sm:text-xs">
-              {game.requires_server_id ? 'User ID & Server ID' : 'User ID'}
+              {platformSummary ?? (game.requires_server_id ? 'User ID & Server ID' : 'User ID')}
             </p>
+            {primaryGenre && (
+              <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-indigo-300/90">
+                {primaryGenre}
+              </p>
+            )}
           </div>
 
           <div className="mt-3 flex items-center justify-between border-t border-border/80 pt-2.5 sm:mt-4 sm:pt-3">

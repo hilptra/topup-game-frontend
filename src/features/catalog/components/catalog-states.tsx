@@ -95,10 +95,10 @@ export function EmptyGameSearchState({ onReset }: { onReset: () => void }) {
     <StatePanel
       icon={<SearchX className="h-6 w-6" aria-hidden="true" />}
       title="Game tidak ditemukan"
-      description="Tidak ada game yang cocok dengan kata kunci pencarian saat ini."
+      description="Tidak ada game yang cocok dengan kata kunci atau kombinasi filter saat ini."
       action={
         <Button type="button" variant="outline" onClick={onReset}>
-          Reset Pencarian
+          Reset Filter
         </Button>
       }
     />
@@ -169,7 +169,7 @@ export function EmptyProductSearchState({ onReset }: EmptyProductSearchStateProp
       className="max-w-none"
       icon={<SearchX className="h-6 w-6" aria-hidden="true" />}
       title="Produk tidak ditemukan"
-      description="Tidak ada nominal yang cocok dengan pencarian atau filter harga saat ini."
+      description="Tidak ada nominal yang cocok dengan pencarian atau filter saat ini."
       action={
         <Button type="button" variant="outline" onClick={onReset}>
           Reset Filter

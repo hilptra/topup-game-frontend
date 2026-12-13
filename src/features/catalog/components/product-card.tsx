@@ -2,6 +2,7 @@
 
 import { CheckCircle2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { getProductTypeLabel } from '@/features/catalog/utils/catalog-filters';
 import { formatRupiah, parsePrice } from '@/features/catalog/utils/format-currency';
 import type { Product } from '@/types';
 
@@ -14,6 +15,7 @@ interface ProductCardProps {
 export function ProductCard({ product, isSelected, onSelect }: ProductCardProps) {
   const isPriceValid = parsePrice(product.price) !== null;
   const formattedPrice = formatRupiah(product.price);
+  const productTypeLabel = getProductTypeLabel(product.product_type);
 
   const handleClick = () => {
     if (!isPriceValid) {
@@ -38,15 +40,26 @@ export function ProductCard({ product, isSelected, onSelect }: ProductCardProps)
             : 'cursor-pointer border-border bg-surface hover:border-indigo-400/60 hover:bg-surface-elevated'
       }`}
     >
-      <div className="flex w-full items-start justify-between gap-1.5 sm:gap-2">
-        <span className="min-w-0 line-clamp-2 wrap-break-word text-xs font-bold leading-snug text-foreground sm:text-sm md:text-base">
-          {product.name}
-        </span>
+      <div className="w-full space-y-1.5">
+        <div className="flex w-full items-start justify-between gap-1.5 sm:gap-2">
+          <span className="min-w-0 line-clamp-2 wrap-break-word text-xs font-bold leading-snug text-foreground sm:text-sm md:text-base">
+            {product.name}
+          </span>
 
-        {isPriceValid && isSelected && (
-          <Badge variant="cyan" className="shrink-0 px-1.5 py-0.5 text-[10px] sm:px-2.5 sm:text-xs">
-            <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-            <span className="hidden sm:inline">Dipilih</span>
+          {isPriceValid && isSelected && (
+            <Badge variant="cyan" className="shrink-0 px-1.5 py-0.5 text-[10px] sm:px-2.5 sm:text-xs">
+              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+              <span className="hidden sm:inline">Dipilih</span>
+            </Badge>
+          )}
+        </div>
+
+        {productTypeLabel && (
+          <Badge
+            variant={product.product_type === 'membership' ? 'primary' : 'neutral'}
+            className="px-2 py-0 text-[10px] leading-4 sm:text-[11px]"
+          >
+            {productTypeLabel}
           </Badge>
         )}
       </div>

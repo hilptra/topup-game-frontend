@@ -6,17 +6,15 @@ import {
   ArrowDown,
   Gamepad2,
   Receipt,
-  Search,
   ShieldCheck,
   Sparkles,
-  X,
   Zap,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/app-shell';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
 import { SectionHeader } from '@/components/ui/page-header';
 import { useAuth } from '@/features/auth/hooks/use-auth';
+import { CatalogFiltersBar } from '@/features/catalog/components/catalog-filters';
 import {
   EmptyGameSearchState,
   GameCatalogEmpty,
@@ -24,35 +22,50 @@ import {
   GameCatalogSkeleton,
 } from '@/features/catalog/components/catalog-states';
 import { GameCard } from '@/features/catalog/components/game-card';
-import { useGamesQuery } from '@/features/catalog/hooks/use-catalog';
+import { useDebouncedValue, useGamesQuery } from '@/features/catalog/hooks/use-catalog';
+import { hasActiveGamesFilters } from '@/features/catalog/utils/catalog-filters';
+import type { GamesQueryParams } from '@/types';
 
 export default function HomePage() {
   const { isAuthenticated } = useAuth();
+  const [searchInput, setSearchInput] = useState('');
+  const [selectedPlatform, setSelectedPlatform] = useState('');
+  const [selectedGenre, setSelectedGenre] = useState('');
+  const [selectedTag, setSelectedTag] = useState('');
+
+  const debouncedSearch = useDebouncedValue(searchInput, 300);
+  const effectiveSearch = searchInput.trim() === '' ? '' : debouncedSearch.trim();
+
+  const gamesQueryParams = useMemo<GamesQueryParams>(
+    () => ({
+      q: effectiveSearch || undefined,
+      platform: selectedPlatform || undefined,
+      genre: selectedGenre || undefined,
+      tag: selectedTag || undefined,
+    }),
+    [effectiveSearch, selectedPlatform, selectedGenre, selectedTag]
+  );
+
   const {
-    data: games,
+    data: gamesResponse,
     isLoading,
     isError,
     error,
     refetch,
     isFetching,
-  } = useGamesQuery();
+    isPlaceholderData,
+  } = useGamesQuery(gamesQueryParams);
 
-  const [searchQuery, setSearchQuery] = useState('');
+  const games = gamesResponse?.data;
+  const filtersMeta = gamesResponse?.meta?.filters;
+  const hasActiveFilters = hasActiveGamesFilters(gamesQueryParams);
 
-  const filteredGames = useMemo(() => {
-    if (!games) {
-      return [];
-    }
-
-    const normalized = searchQuery.trim().toLowerCase();
-    if (!normalized) {
-      return games;
-    }
-
-    return games.filter((game) =>
-      game.name.toLowerCase().includes(normalized)
-    );
-  }, [games, searchQuery]);
+  const handleResetFilters = () => {
+    setSearchInput('');
+    setSelectedPlatform('');
+    setSelectedGenre('');
+    setSelectedTag('');
+  };
 
   return (
     <AppShell>
@@ -161,43 +174,30 @@ export default function HomePage() {
           title="Katalog Game Aktif"
           description="Pilih game untuk melihat pilihan nominal top-up."
           rightSlot={
-            games && games.length > 0 ? (
-              <Badge variant="cyan">{games.length} Game Tersedia</Badge>
+            games && (games.length > 0 || hasActiveFilters) ? (
+              <Badge variant="cyan">
+                {games.length} {hasActiveFilters ? 'Game Ditemukan' : 'Game Tersedia'}
+              </Badge>
             ) : null
           }
           className="mb-4 sm:mb-6"
         />
 
-        {games && games.length > 0 && (
-          <div className="mb-5 w-full sm:mb-6 sm:max-w-md">
-            <label htmlFor="game-search" className="sr-only">
-              Cari game di katalog
-            </label>
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                id="game-search"
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari game, mis. Mobile Legends..."
-                className="pl-10 pr-10"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Hapus pencarian game"
-                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          </div>
+        {(filtersMeta || (games && games.length > 0) || hasActiveFilters) && (
+          <CatalogFiltersBar
+            searchInput={searchInput}
+            onSearchChange={setSearchInput}
+            selectedPlatform={selectedPlatform}
+            onPlatformChange={setSelectedPlatform}
+            selectedGenre={selectedGenre}
+            onGenreChange={setSelectedGenre}
+            selectedTag={selectedTag}
+            onTagChange={setSelectedTag}
+            filtersMeta={filtersMeta}
+            hasActiveFilters={hasActiveFilters}
+            onResetFilters={handleResetFilters}
+            isUpdating={isFetching && isPlaceholderData}
+          />
         )}
 
         {isLoading ? (
@@ -211,12 +211,14 @@ export default function HomePage() {
             isRetrying={isFetching}
           />
         ) : !games || games.length === 0 ? (
-          <GameCatalogEmpty />
-        ) : filteredGames.length === 0 ? (
-          <EmptyGameSearchState onReset={() => setSearchQuery('')} />
+          hasActiveFilters ? (
+            <EmptyGameSearchState onReset={handleResetFilters} />
+          ) : (
+            <GameCatalogEmpty />
+          )
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:gap-5 xl:grid-cols-4">
-            {filteredGames.map((game) => (
+            {games.map((game) => (
               <GameCard key={game.id} game={game} />
             ))}
           </div>

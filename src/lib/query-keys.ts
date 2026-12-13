@@ -1,5 +1,14 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
-import type { OrdersQueryParams, ProductsQueryParams } from '@/types';
+import {
+  isProductType,
+  normalizeFilterText,
+} from '@/features/catalog/utils/catalog-filters';
+import type {
+  GameDetailQueryParams,
+  GamesQueryParams,
+  OrdersQueryParams,
+  ProductsQueryParams,
+} from '@/types';
 
 /**
  * Explicit allowlist of public catalog query namespaces that do not contain
@@ -8,18 +17,55 @@ import type { OrdersQueryParams, ProductsQueryParams } from '@/types';
  */
 const PUBLIC_QUERY_NAMESPACES = new Set<string>(['public', 'games', 'products']);
 
+function normalizePositiveInt(value?: number): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
+}
+
+function normalizeSort(sort?: GameDetailQueryParams['sort']): 'price_asc' | 'price_desc' | null {
+  return sort === 'price_asc' || sort === 'price_desc' ? sort : null;
+}
+
 export const queryKeys = {
   public: {
-    games: () => ['public', 'games'] as const,
-    gameDetail: (slug: string) => ['public', 'games', 'detail', slug] as const,
+    gamesRoot: () => ['public', 'games', 'list'] as const,
+    games: (params?: GamesQueryParams) =>
+      [
+        'public',
+        'games',
+        'list',
+        {
+          q: normalizeFilterText(params?.q) ?? null,
+          platform: normalizeFilterText(params?.platform) ?? null,
+          genre: normalizeFilterText(params?.genre) ?? null,
+          tag: normalizeFilterText(params?.tag) ?? null,
+          page: normalizePositiveInt(params?.page),
+          per_page: normalizePositiveInt(params?.per_page),
+        },
+      ] as const,
+    gameDetailRoot: (slug: string) => ['public', 'games', 'detail', slug] as const,
+    gameDetail: (slug: string, params?: GameDetailQueryParams) =>
+      [
+        'public',
+        'games',
+        'detail',
+        slug,
+        {
+          q: normalizeFilterText(params?.q) ?? null,
+          product_type: isProductType(params?.product_type) ? params.product_type : null,
+          sort: normalizeSort(params?.sort),
+        },
+      ] as const,
     products: (params?: ProductsQueryParams) =>
       [
         'public',
         'products',
         {
-          game_id: params?.game_id ?? null,
-          page: params?.page ?? null,
-          per_page: params?.per_page ?? null,
+          game_id: normalizePositiveInt(params?.game_id),
+          q: normalizeFilterText(params?.q) ?? null,
+          product_type: isProductType(params?.product_type) ? params.product_type : null,
+          sort: normalizeSort(params?.sort),
+          page: normalizePositiveInt(params?.page),
+          per_page: normalizePositiveInt(params?.per_page),
         },
       ] as const,
   },

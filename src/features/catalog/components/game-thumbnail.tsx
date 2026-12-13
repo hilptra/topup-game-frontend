@@ -73,7 +73,7 @@ export function GameThumbnail({
         fill
         sizes={sizes}
         onError={() => setFailedSrc(currentSrc)}
-        className="object-cover"
+        className="object-contain"
       />
     );
   }
@@ -87,7 +87,7 @@ export function GameThumbnail({
         alt={name}
         loading="lazy"
         onError={() => setFailedSrc(currentSrc)}
-        className="h-full w-full object-cover"
+        className="h-full w-full object-contain"
       />
     );
   }

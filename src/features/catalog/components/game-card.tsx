@@ -16,7 +16,7 @@ export function GameCard({ game }: GameCardProps) {
       className="group block min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-card transition-all hover:-translate-y-0.5 hover:border-indigo-400/60 hover:bg-surface-elevated hover:shadow-[0_12px_28px_-10px_rgba(99,102,241,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
     >
       <article className="flex h-full flex-col">
-        <div className="relative aspect-square w-full overflow-hidden border-b border-border/70 bg-background md:aspect-16/10">
+        <div className="relative aspect-square w-full overflow-hidden border-b border-border/70 bg-background">
           <GameThumbnail
             name={game.name}
             thumbnail={game.thumbnail}

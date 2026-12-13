@@ -511,11 +511,11 @@ function PaymentPageContent() {
 
             {game && (
               <div className="flex items-center gap-3 rounded-xl border border-border bg-background/60 p-3">
-                <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-border bg-background">
+                <div className="relative aspect-square h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-border bg-background">
                   <GameThumbnail
                     name={game.name}
                     thumbnail={game.thumbnail}
-                    sizes="64px"
+                    sizes="48px"
                   />
                 </div>
                 <div className="min-w-0">

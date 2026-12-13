@@ -208,11 +208,11 @@ function GameDetailContent({ slug }: { slug: string }) {
           {/* Game Header */}
           <section className="relative overflow-hidden rounded-2xl border border-border-strong/70 bg-linear-to-r from-surface via-surface-elevated to-[#18173A] p-4 shadow-elevated sm:p-7">
             <div className="relative flex items-center gap-3.5 sm:gap-6">
-              <div className="relative aspect-square w-20 shrink-0 overflow-hidden rounded-xl border border-border-strong bg-background sm:aspect-16/10 sm:w-56">
+              <div className="relative aspect-square w-20 shrink-0 overflow-hidden rounded-xl border border-border-strong bg-background sm:w-32">
                 <GameThumbnail
                   name={game.name}
                   thumbnail={game.thumbnail}
-                  sizes="(max-width: 639px) 80px, 224px"
+                  sizes="(max-width: 639px) 80px, 128px"
                 />
               </div>
 

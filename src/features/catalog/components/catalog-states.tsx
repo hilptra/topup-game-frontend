@@ -26,7 +26,7 @@ export function GameCatalogSkeleton() {
           key={index}
           className="overflow-hidden rounded-2xl border border-border bg-surface"
         >
-          <Skeleton className="aspect-square w-full rounded-none md:aspect-16/10" />
+          <Skeleton className="aspect-square w-full rounded-none" />
           <div className="space-y-2.5 p-3 sm:space-y-3 sm:p-4 lg:p-5">
             <Skeleton className="h-4 w-3/4 sm:h-5" />
             <Skeleton className="h-3 w-1/2 sm:h-3.5" />
@@ -110,7 +110,7 @@ export function GameDetailSkeleton() {
     <div aria-busy="true" aria-label="Memuat detail game" className="space-y-6 sm:space-y-8">
       <div className="rounded-2xl border border-border bg-surface p-4 sm:p-6">
         <div className="flex items-center gap-3.5 sm:gap-5">
-          <Skeleton className="aspect-square w-20 shrink-0 rounded-xl sm:aspect-16/10 sm:w-44" />
+          <Skeleton className="aspect-square w-20 shrink-0 rounded-xl sm:w-32" />
           <div className="min-w-0 flex-1 space-y-2.5 sm:space-y-3">
             <Skeleton className="h-4 w-24" />
             <Skeleton className="h-6 w-2/3 sm:h-7 sm:w-1/3" />

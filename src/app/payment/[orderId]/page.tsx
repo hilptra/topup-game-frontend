@@ -74,7 +74,8 @@ function PaymentPageContent() {
     includePendingPayment: true,
   });
 
-  const { data: game } = useGameDetailQuery(gameSlug);
+  const effectiveGameSlug = gameSlug || (order?.game_slug?.trim() ?? '');
+  const { data: game } = useGameDetailQuery(effectiveGameSlug);
 
   const createPaymentMutation = useCreatePaymentMutation();
   const isPayingRef = useRef(false);
@@ -193,7 +194,7 @@ function PaymentPageContent() {
     );
   }
 
-  const orderDetailHref = buildOrderDetailUrl(order.id, gameSlug);
+  const orderDetailHref = buildOrderDetailUrl(order.id, effectiveGameSlug);
 
   const syncOrderAfterCallback = async (source: SnapCallbackSource) => {
     if (!isMountedRef.current) {
@@ -532,7 +533,7 @@ function PaymentPageContent() {
                 <div className="flex items-start justify-between gap-3">
                   <dt className="shrink-0 text-muted-foreground">Game</dt>
                   <dd className="min-w-0 wrap-break-word text-right font-medium text-slate-300">
-                    Top-Up Game (sesuai produk)
+                    {order.game_name ?? 'Top-Up Game (sesuai produk)'}
                   </dd>
                 </div>
               )}

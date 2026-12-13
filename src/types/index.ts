@@ -114,6 +114,8 @@ export type TopUpStatus =
 export interface Order {
   id: number;
   order_number: string;
+  game_name?: string | null;
+  game_slug?: string | null;
   product_name: string;
   price: string;
   game_account_id: string;

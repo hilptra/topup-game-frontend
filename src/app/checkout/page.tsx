@@ -40,7 +40,7 @@ function InvalidCheckoutState({
       action={
         <Link
           href={backHref}
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-5 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-5 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>{backLabel}</span>
@@ -81,10 +81,10 @@ function CheckoutPageContent() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
-      <nav aria-label="Navigasi checkout" className="mb-4 sm:mb-6">
+      <nav aria-label="Navigasi checkout" className="mb-2 sm:mb-4">
         <Link
           href={gameSlug ? `/games/${encodeURIComponent(gameSlug)}` : '/'}
-          className="inline-flex items-center gap-1.5 rounded text-xs font-medium text-slate-300 transition-colors hover:text-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:text-sm"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded py-2 text-xs font-medium text-slate-300 transition-colors hover:text-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:text-sm"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>{game ? `Kembali ke ${game.name}` : 'Kembali ke Katalog Game'}</span>

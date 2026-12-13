@@ -74,6 +74,11 @@ export function CheckoutForm({ game, product }: CheckoutFormProps) {
     product.id > 0 &&
     product.game_id === game.id;
 
+  const accountGuidance = getGameAccountFieldGuidance(
+    game.slug,
+    game.requires_server_id
+  );
+
   const {
     register,
     control,
@@ -81,9 +86,15 @@ export function CheckoutForm({ game, product }: CheckoutFormProps) {
     getValues,
     handleSubmit,
     setError,
+    setFocus,
     formState: { errors, isValid },
   } = useForm<CheckoutFormInput>({
-    resolver: zodResolver(createCheckoutSchema(game.requires_server_id)),
+    resolver: zodResolver(
+      createCheckoutSchema(game.requires_server_id, {
+        accountLabel: accountGuidance.accountLabel,
+        serverLabel: accountGuidance.serverLabel,
+      })
+    ),
     mode: 'onChange',
     defaultValues: {
       game_account_id: '',
@@ -223,21 +234,43 @@ export function CheckoutForm({ game, product }: CheckoutFormProps) {
     }
 
     if (err.status === 422 || err.code === 'VALIDATION_ERROR') {
-      const mapped = applyApiValidationErrors(err, setError, [
+      const fieldOrder: Array<'game_account_id' | 'game_server_id'> = [
         'game_account_id',
         'game_server_id',
-      ]);
+      ];
+      const mapped = applyApiValidationErrors(err, setError, fieldOrder);
+      const firstInvalidField = fieldOrder.find(
+        (field) =>
+          Array.isArray(err.errors?.[field]) && err.errors[field].length > 0
+      );
 
-      const nonFieldError =
-        err.errors?.product_id?.[0] ??
-        err.errors?.game_id?.[0] ??
-        (mapped ? null : err.message);
+      if (firstInvalidField) {
+        setFocus(firstInvalidField);
+      }
 
-      if (nonFieldError) {
+      const catalogError =
+        err.errors?.product_id?.[0] ?? err.errors?.game_id?.[0];
+
+      if (catalogError) {
+        setSubmitFeedback({
+          variant: 'error',
+          title: 'Produk atau Game Tidak Tersedia',
+          message: `${catalogError} Silakan pilih kembali produk yang masih tersedia di katalog.`,
+          actionHref: game.slug
+            ? `/games/${encodeURIComponent(game.slug)}`
+            : '/',
+          actionLabel: game.slug
+            ? `Kembali ke ${game.name}`
+            : 'Kembali ke Katalog Game',
+        });
+        return;
+      }
+
+      if (!mapped) {
         setSubmitFeedback({
           variant: 'error',
           title: 'Data Pesanan Tidak Valid',
-          message: nonFieldError,
+          message: err.message,
         });
       }
       return;
@@ -334,10 +367,6 @@ export function CheckoutForm({ game, product }: CheckoutFormProps) {
   const isBusy = createOrderMutation.isPending || hasSucceeded;
   const trimmedAccountDisplay = watchedAccountId.trim();
   const trimmedServerDisplay = watchedServerId.trim();
-  const accountGuidance = getGameAccountFieldGuidance(
-    game.slug,
-    game.requires_server_id
-  );
 
   return (
     <form onSubmit={handleFormSubmit} className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:gap-8">

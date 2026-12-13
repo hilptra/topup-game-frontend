@@ -1,7 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   orderService,
   type CreateOrderPayload,
@@ -45,6 +50,7 @@ export function useOrdersQuery(params?: OrdersQueryParams) {
   return useQuery<PaginatedResponse<Order>>({
     queryKey: queryKeys.private.ordersList(params),
     queryFn: () => orderService.getOrders(params),
+    placeholderData: keepPreviousData,
   });
 }
 

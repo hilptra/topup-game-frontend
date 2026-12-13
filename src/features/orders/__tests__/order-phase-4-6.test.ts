@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios';
+import { orderService } from '@/features/orders/services/order.service';
 import {
   buildOrderDetailUrl,
   buildPostOrderPaymentUrl,
 } from '@/features/orders/utils/checkout-navigation';
+import { createCheckoutSchema } from '@/features/orders/validations/order.schema';
+import api, { ApiError } from '@/lib/axios';
 import { getGameAccountFieldGuidance } from '@/features/orders/utils/game-account-guidance';
 import {
   buildOrderTimelineSteps,
@@ -378,6 +382,188 @@ describe('Phase 5.2.9 Game Account Field Guidance', () => {
       assert.ok(guidance.accountPlaceholder.length > 0);
       assert.ok(guidance.helperText.length > 0);
       assert.doesNotMatch(guidance.helperText, /otomatis|terverifikasi/i);
+    }
+  });
+});
+
+describe('Phase 5.4B Checkout Schema, OrderService, & Order Game Metadata', () => {
+  it('createCheckoutSchema memvalidasi user ID kosong/whitespace dan server ID kondisional dengan label dinamis', () => {
+    const schemaWithServer = createCheckoutSchema(true, {
+      accountLabel: 'User ID',
+      serverLabel: 'Zone ID / Server ID',
+    });
+
+    const emptyAccount = schemaWithServer.safeParse({
+      game_account_id: '',
+      game_server_id: '2001',
+    });
+    assert.equal(emptyAccount.success, false);
+    if (!emptyAccount.success) {
+      assert.equal(
+        emptyAccount.error.issues[0]?.message,
+        'User ID wajib diisi'
+      );
+    }
+
+    const whitespaceAccount = schemaWithServer.safeParse({
+      game_account_id: '   ',
+      game_server_id: '2001',
+    });
+    assert.equal(whitespaceAccount.success, false);
+
+    const missingServer = schemaWithServer.safeParse({
+      game_account_id: '123456789',
+      game_server_id: '   ',
+    });
+    assert.equal(missingServer.success, false);
+    if (!missingServer.success) {
+      assert.equal(
+        missingServer.error.issues[0]?.message,
+        'Zone ID / Server ID wajib diisi untuk game ini'
+      );
+    }
+
+    const validWithServer = schemaWithServer.safeParse({
+      game_account_id: ' 123456789 ',
+      game_server_id: ' 2001 ',
+    });
+    assert.equal(validWithServer.success, true);
+    if (validWithServer.success) {
+      assert.equal(validWithServer.data.game_account_id, '123456789');
+      assert.equal(validWithServer.data.game_server_id, '2001');
+    }
+
+    const schemaWithoutServer = createCheckoutSchema(false, {
+      accountLabel: 'Player Tag',
+    });
+    const validWithoutServer = schemaWithoutServer.safeParse({
+      game_account_id: '#2PP',
+    });
+    assert.equal(validWithoutServer.success, true);
+  });
+
+  it('orderService.validateAccount dan createOrder melakukan trim payload, menghilangkan server ID kosong, dan meneruskan error 422', async () => {
+    const originalAdapter = api.defaults.adapter;
+    const originalBaseUrl = api.defaults.baseURL;
+    const capturedRequests: Array<{ method?: string; url?: string; data?: unknown }> = [];
+
+    const stubAdapter: AxiosAdapter = async (config: InternalAxiosRequestConfig) => {
+      const parsedBody =
+        typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
+
+      capturedRequests.push({
+        method: config.method,
+        url: config.url,
+        data: parsedBody,
+      });
+
+      if (config.url === '/orders' && parsedBody?.product_id === 999) {
+        throw new ApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'Produk tidak tersedia atau nonaktif.',
+          errors: {
+            product_id: ['Produk tidak tersedia atau nonaktif.'],
+          },
+        });
+      }
+
+      return {
+        data:
+          config.url === '/orders'
+            ? {
+                data: makeOrder({
+                  id: 21,
+                  game_name: 'Mobile Legends',
+                  game_slug: 'mobile-legends',
+                }),
+                message: 'Order berhasil dibuat.',
+              }
+            : {
+                data: { valid: true, username: 'Player_6789' },
+              },
+        status: config.url === '/orders' ? 201 : 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      };
+    };
+
+    api.defaults.baseURL = 'http://127.0.0.1:8000/api';
+    api.defaults.adapter = stubAdapter;
+
+    try {
+      await assert.rejects(
+        () => orderService.validateAccount(0, { game_account_id: '123' }),
+        (err: unknown) => err instanceof ApiError && err.code === 'VALIDATION_ERROR'
+      );
+
+      await assert.rejects(
+        () => orderService.createOrder({ product_id: 0, game_account_id: '123' }),
+        (err: unknown) => err instanceof ApiError && err.code === 'VALIDATION_ERROR'
+      );
+
+      const validationRes = await orderService.validateAccount(1, {
+        game_account_id: '  123456789  ',
+        game_server_id: '   ',
+      });
+      assert.equal(validationRes.data.valid, true);
+
+      const orderRes = await orderService.createOrder({
+        game_id: 1,
+        product_id: 10,
+        game_account_id: ' 123456789 ',
+        game_server_id: ' 2001 ',
+      });
+      assert.equal(orderRes.data.game_name, 'Mobile Legends');
+      assert.equal(orderRes.data.game_slug, 'mobile-legends');
+      assert.equal(
+        buildOrderDetailUrl(orderRes.data.id, orderRes.data.game_slug ?? undefined),
+        '/orders/21?game=mobile-legends'
+      );
+
+      await assert.rejects(
+        () =>
+          orderService.createOrder({
+            game_id: 1,
+            product_id: 999,
+            game_account_id: '123456789',
+          }),
+        (err: unknown) =>
+          err instanceof ApiError &&
+          err.status === 422 &&
+          err.errors?.product_id?.[0] === 'Produk tidak tersedia atau nonaktif.'
+      );
+
+      assert.deepEqual(capturedRequests, [
+        {
+          method: 'post',
+          url: '/games/1/validate-account',
+          data: { game_account_id: '123456789' },
+        },
+        {
+          method: 'post',
+          url: '/orders',
+          data: {
+            product_id: 10,
+            game_account_id: '123456789',
+            game_id: 1,
+            game_server_id: '2001',
+          },
+        },
+        {
+          method: 'post',
+          url: '/orders',
+          data: {
+            product_id: 999,
+            game_account_id: '123456789',
+            game_id: 1,
+          },
+        },
+      ]);
+    } finally {
+      api.defaults.adapter = originalAdapter;
+      api.defaults.baseURL = originalBaseUrl;
     }
   });
 });

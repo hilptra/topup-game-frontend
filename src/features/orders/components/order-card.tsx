@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, Receipt } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatRupiah } from '@/features/catalog/utils/format-currency';
+import { buildOrderDetailUrl } from '@/features/orders/utils/checkout-navigation';
 import {
   formatOrderTimestamp,
   getPaymentStatusMeta,
@@ -19,11 +20,15 @@ export function OrderCard({ order }: OrderCardProps) {
   const paymentMeta = getPaymentStatusMeta(order);
   const topUpMeta = getTopUpStatusMeta(order);
   const createdAtLabel = formatOrderTimestamp(order.created_at);
+  const detailHref = buildOrderDetailUrl(order.id, order.game_slug ?? undefined);
+  const itemSummary = order.game_name
+    ? `${order.game_name} - ${order.product_name}`
+    : order.product_name;
 
   return (
     <Link
-      href={`/orders/${encodeURIComponent(String(order.id))}`}
-      aria-label={`Pesanan ${order.order_number}, ${order.product_name}, Pembayaran ${paymentMeta.label}, Top-Up ${topUpMeta.label}`}
+      href={detailHref}
+      aria-label={`Pesanan ${order.order_number}, ${itemSummary}, Pembayaran ${paymentMeta.label}, Top-Up ${topUpMeta.label}`}
       className="group block min-w-0 rounded-2xl border border-border bg-surface p-3.5 shadow-card transition-all hover:border-indigo-400/60 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/80 pb-3 sm:pb-4">
@@ -51,6 +56,11 @@ export function OrderCard({ order }: OrderCardProps) {
           <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">
             Produk
           </p>
+          {order.game_name && (
+            <p className="mt-0.5 truncate text-[11px] font-medium text-indigo-300">
+              {order.game_name}
+            </p>
+          )}
           <p className="mt-0.5 line-clamp-2 wrap-break-word text-xs font-bold text-foreground sm:text-sm">
             {order.product_name}
           </p>

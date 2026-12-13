@@ -56,19 +56,21 @@ function OrdersPageContent() {
     error,
     refetch,
     isFetching,
+    isPlaceholderData,
   } = useOrdersQuery({ page, per_page: ORDERS_PER_PAGE });
 
   const orders = paginatedOrders?.data ?? [];
   const meta = paginatedOrders?.meta;
   const currentPage = meta?.current_page ?? page;
   const lastPage = meta?.last_page ?? 1;
+  const isTransitioningPage = isFetching && isPlaceholderData;
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
-      <div className="mb-4">
+      <div className="mb-2 sm:mb-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 rounded text-xs font-medium text-slate-300 transition-colors hover:text-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:text-sm"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded py-2 text-xs font-medium text-slate-300 transition-colors hover:text-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 sm:text-sm"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Kembali ke Katalog Game</span>
@@ -136,7 +138,7 @@ function OrdersPageContent() {
           action={
             <Link
               href="/"
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-5 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-5 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
               <span>Lihat Katalog Game</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -145,7 +147,21 @@ function OrdersPageContent() {
         />
       ) : (
         <div className="space-y-6">
-          <ul className="space-y-4">
+          {isTransitioningPage && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center gap-2 rounded-xl border border-cyan-500/25 bg-cyan-500/10 px-3.5 py-2 text-xs text-cyan-200"
+            >
+              <RefreshCw className="h-3.5 w-3.5 shrink-0 animate-spin text-cyan-400" aria-hidden="true" />
+              <span>Memuat halaman pesanan {page}...</span>
+            </div>
+          )}
+
+          <ul
+            aria-busy={isTransitioningPage}
+            className={`space-y-4 transition-opacity ${isTransitioningPage ? 'pointer-events-none opacity-60' : ''}`}
+          >
             {orders.map((order) => (
               <li key={order.id}>
                 <OrderCard order={order} />

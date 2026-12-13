@@ -1,5 +1,5 @@
 import type { AlertVariant } from '@/components/ui/alert';
-import { isPaidButFulfillmentFailed } from '@/features/orders/utils/order-display';
+import { getOrderFailureNotice } from '@/features/orders/utils/order-display';
 import type { Order } from '@/types';
 
 export type SnapCallbackSource = 'success' | 'pending' | 'error' | 'close';
@@ -25,6 +25,8 @@ export function resolvePostCallbackFeedback(
     | Pick<Order, 'status' | 'payment_status' | 'top_up_status' | 'failure_message'>
     | undefined
 ): PaymentFeedback {
+  const failureNotice = order ? getOrderFailureNotice(order) : null;
+
   if (source === 'success') {
     if (!order || order.status === 'pending') {
       return {
@@ -38,7 +40,21 @@ export function resolvePostCallbackFeedback(
       };
     }
 
-    if (order.status === 'paid' || order.status === 'processing') {
+    if (failureNotice) {
+      return {
+        source: 'success',
+        variant: failureNotice.variant,
+        title: failureNotice.title,
+        message: failureNotice.message,
+        showOrderDetailLink: true,
+        showOrdersLink: true,
+      };
+    }
+
+    if (
+      (order.status === 'paid' || order.status === 'processing') &&
+      order.payment_status !== 'refunded'
+    ) {
       return {
         source: 'success',
         variant: 'info',
@@ -62,25 +78,11 @@ export function resolvePostCallbackFeedback(
       };
     }
 
-    if (isPaidButFulfillmentFailed(order)) {
-      return {
-        source: 'success',
-        variant: 'error',
-        title: 'Pembayaran Diterima — Pengiriman Top-Up Gagal',
-        message:
-          order.failure_message ??
-          'Pembayaran Anda telah diterima, namun pengiriman item top-up gagal diproses. Jangan melakukan pembayaran ulang; periksa detail pesanan Anda.',
-        showOrderDetailLink: true,
-        showOrdersLink: true,
-      };
-    }
-
     return {
       source: 'success',
       variant: 'warning',
       title: 'Status Pesanan Diperbarui dari Server',
       message:
-        order.failure_message ??
         'Status resmi pesanan telah diperbarui dari server. Periksa detail pesanan untuk informasi lengkap.',
       showOrderDetailLink: true,
       showOrdersLink: true,
@@ -105,7 +107,7 @@ export function resolvePostCallbackFeedback(
       variant: 'error',
       title: 'Pembayaran Gagal atau Tidak Dapat Diproses',
       message:
-        order?.failure_message ??
+        failureNotice?.message ??
         'Terjadi kendala saat memproses pembayaran di Midtrans Sandbox. Periksa status terbaru dari server sebelum mencoba kembali.',
       showOrderDetailLink: true,
       showOrdersLink: true,
@@ -130,7 +132,16 @@ export function getNonPayableOrderCopy(
     return null;
   }
 
-  if (order.status === 'paid') {
+  const failureNotice = getOrderFailureNotice(order);
+  if (failureNotice) {
+    return {
+      variant: failureNotice.variant,
+      title: failureNotice.title,
+      description: failureNotice.message,
+    };
+  }
+
+  if (order.status === 'paid' && order.payment_status !== 'refunded') {
     return {
       variant: 'info',
       title: 'Pembayaran Sudah Diterima — Menunggu Antrean Top-Up',
@@ -139,7 +150,7 @@ export function getNonPayableOrderCopy(
     };
   }
 
-  if (order.status === 'processing') {
+  if (order.status === 'processing' && order.payment_status !== 'refunded') {
     return {
       variant: 'info',
       title: 'Pembayaran Lunas — Top-Up Sedang Diproses',
@@ -154,36 +165,6 @@ export function getNonPayableOrderCopy(
       title: 'Pembayaran & Top-Up Selesai',
       description:
         'Pembayaran lunas dan transaksi top-up untuk pesanan ini telah berhasil diselesaikan.',
-    };
-  }
-
-  if (order.status === 'failed') {
-    if (isPaidButFulfillmentFailed(order)) {
-      return {
-        variant: 'error',
-        title: 'Pembayaran Diterima — Pengiriman Top-Up Gagal',
-        description:
-          order.failure_message ??
-          'Pembayaran Anda telah tercatat lunas, namun pengiriman item top-up gagal diproses oleh provider. Jangan melakukan pembayaran ulang; periksa detail pesanan Anda.',
-      };
-    }
-
-    return {
-      variant: 'error',
-      title: 'Pembayaran Gagal atau Pesanan Tidak Dapat Dilanjutkan',
-      description:
-        order.failure_message ??
-        'Pembayaran atau pesanan ini berstatus gagal. Anda dapat memeriksa detail pesanan atau membuat pesanan baru dari katalog.',
-    };
-  }
-
-  if (order.status === 'expired') {
-    return {
-      variant: 'warning',
-      title: 'Pesanan Telah Kedaluwarsa',
-      description:
-        order.failure_message ??
-        'Batas waktu pembayaran pesanan ini telah berakhir. Silakan buat pesanan baru dari katalog.',
     };
   }
 

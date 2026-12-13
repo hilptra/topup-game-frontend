@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   Clock,
@@ -29,127 +30,14 @@ import { OrderStatusBreakdown } from '@/features/orders/components/order-status-
 import { useOrderDetailWithPolling } from '@/features/orders/hooks/use-orders';
 import { buildPostOrderPaymentUrl } from '@/features/orders/utils/checkout-navigation';
 import {
+  buildOrderTimelineSteps,
   formatOrderTimestamp,
   getOrderFailureNotice,
   getOrderStatusMeta,
-  isPaidButFulfillmentFailed,
 } from '@/features/orders/utils/order-display';
 import { getApiErrorMessage, isApiError } from '@/lib/axios';
 import { parsePositiveIntParam } from '@/lib/utils';
 import type { Order } from '@/types';
-
-type TimelineStepState = 'completed' | 'current' | 'failed' | 'waiting';
-
-interface TimelineStep {
-  key: string;
-  label: string;
-  state: TimelineStepState;
-  statusText: string;
-}
-
-function buildOrderTimelineSteps(
-  order: Pick<Order, 'status' | 'payment_status' | 'top_up_status'>
-): TimelineStep[] {
-  const isPaid =
-    order.payment_status === 'paid' ||
-    order.status === 'paid' ||
-    order.status === 'processing' ||
-    order.status === 'success';
-
-  const isPaymentFailed =
-    !isPaid &&
-    (order.status === 'expired' ||
-      order.status === 'failed' ||
-      order.payment_status === 'failed' ||
-      order.payment_status === 'cancelled' ||
-      order.payment_status === 'expired' ||
-      order.payment_status === 'refunded');
-
-  const isTopUpSuccess =
-    order.status === 'success' || order.top_up_status === 'success';
-
-  const isTopUpFailed =
-    isPaidButFulfillmentFailed(order) || order.top_up_status === 'failed';
-
-  const isTopUpInProgress =
-    !isTopUpSuccess &&
-    !isTopUpFailed &&
-    (order.status === 'paid' ||
-      order.status === 'processing' ||
-      order.top_up_status === 'pending' ||
-      order.top_up_status === 'in_flight' ||
-      order.top_up_status === 'reconciling');
-
-  const paymentStepState: TimelineStepState = isPaid
-    ? 'completed'
-    : isPaymentFailed
-      ? 'failed'
-      : 'current';
-
-  const topUpStepState: TimelineStepState = isTopUpSuccess
-    ? 'completed'
-    : isTopUpFailed
-      ? 'failed'
-      : isTopUpInProgress
-        ? 'current'
-        : 'waiting';
-
-  const doneStepState: TimelineStepState = isTopUpSuccess
-    ? 'completed'
-    : isTopUpFailed || isPaymentFailed
-      ? 'waiting'
-      : 'waiting';
-
-  return [
-    {
-      key: 'created',
-      label: 'Pesanan Dibuat',
-      state: 'completed',
-      statusText: 'Selesai',
-    },
-    {
-      key: 'payment',
-      label: 'Pembayaran Diterima',
-      state: paymentStepState,
-      statusText:
-        paymentStepState === 'completed'
-          ? 'Lunas'
-          : paymentStepState === 'failed'
-            ? order.status === 'expired' || order.payment_status === 'expired'
-              ? 'Kedaluwarsa'
-              : 'Gagal / Dibatalkan'
-            : 'Menunggu pembayaran',
-    },
-    {
-      key: 'fulfillment',
-      label: 'Proses Pengiriman Top-Up',
-      state: topUpStepState,
-      statusText:
-        topUpStepState === 'completed'
-          ? 'Selesai'
-          : topUpStepState === 'failed'
-            ? 'Gagal di provider'
-            : topUpStepState === 'current'
-              ? order.top_up_status === 'reconciling'
-                ? 'Memverifikasi provider'
-                : 'Sedang diproses'
-              : isPaymentFailed
-                ? 'Tidak dijalankan'
-                : 'Menunggu pembayaran',
-    },
-    {
-      key: 'success',
-      label: 'Top-Up Selesai',
-      state: doneStepState,
-      statusText:
-        doneStepState === 'completed'
-          ? 'Berhasil'
-          : isTopUpFailed || isPaymentFailed
-            ? 'Belum selesai'
-            : 'Menunggu',
-    },
-  ];
-}
 
 function OrderStatusTimeline({
   order,
@@ -169,6 +57,7 @@ function OrderStatusTimeline({
           const isLast = index === steps.length - 1;
           const isCompleted = step.state === 'completed';
           const isCurrent = step.state === 'current';
+          const isWarning = step.state === 'warning';
           const isFailed = step.state === 'failed';
 
           return (
@@ -185,7 +74,9 @@ function OrderStatusTimeline({
                       ? 'border-emerald-500/55'
                       : isFailed
                         ? 'border-rose-500/50'
-                        : 'border-border-strong'
+                        : isWarning
+                          ? 'border-amber-500/55'
+                          : 'border-border-strong'
                   }`}
                 />
               )}
@@ -194,15 +85,19 @@ function OrderStatusTimeline({
                 className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors ${
                   isFailed
                     ? 'border-rose-400/80 bg-rose-500/20 text-rose-300'
-                    : isCurrent
-                      ? 'border-cyan-400 bg-cyan-500/20 text-cyan-300 ring-4 ring-cyan-500/15'
-                      : isCompleted
-                        ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-300'
-                        : 'border-border-strong bg-surface text-slate-500'
+                    : isWarning
+                      ? 'border-amber-400/80 bg-amber-500/20 text-amber-300'
+                      : isCurrent
+                        ? 'border-cyan-400 bg-cyan-500/20 text-cyan-300 ring-4 ring-cyan-500/15'
+                        : isCompleted
+                          ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-300'
+                          : 'border-border-strong bg-surface text-slate-500'
                 }`}
               >
                 {isFailed ? (
                   <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : isWarning ? (
+                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                 ) : isCurrent ? (
                   <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" />
                 ) : isCompleted ? (
@@ -217,11 +112,13 @@ function OrderStatusTimeline({
                   className={`text-xs font-semibold sm:text-sm ${
                     isFailed
                       ? 'text-rose-300'
-                      : isCurrent
-                        ? 'text-cyan-300'
-                        : isCompleted
-                          ? 'text-emerald-300'
-                          : 'text-muted-foreground'
+                      : isWarning
+                        ? 'text-amber-300'
+                        : isCurrent
+                          ? 'text-cyan-300'
+                          : isCompleted
+                            ? 'text-emerald-300'
+                            : 'text-muted-foreground'
                   }`}
                 >
                   {index + 1}. {step.label}
@@ -231,11 +128,13 @@ function OrderStatusTimeline({
                   className={`shrink-0 text-[11px] font-medium ${
                     isFailed
                       ? 'text-rose-400'
-                      : isCurrent
-                        ? 'text-cyan-400'
-                        : isCompleted
-                          ? 'text-emerald-400/90'
-                          : 'text-slate-500'
+                      : isWarning
+                        ? 'text-amber-400'
+                        : isCurrent
+                          ? 'text-cyan-400'
+                          : isCompleted
+                            ? 'text-emerald-400/90'
+                            : 'text-slate-500'
                   }`}
                 >
                   {step.statusText}

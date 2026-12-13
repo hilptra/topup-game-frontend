@@ -63,6 +63,43 @@ describe('Phase 4.6 Midtrans Snap Feedback & Non-Payable Copy', () => {
     assert.match(paidFailedCopy.title, /Pembayaran Diterima/i);
     assert.match(paidFailedCopy.title, /Top-Up Gagal/i);
   });
+
+  it('menangani refund after success dan late settlement secara konsisten pada non-payable copy & callback', () => {
+    const refundedOrder = {
+      status: 'success' as const,
+      payment_status: 'refunded' as const,
+      top_up_status: 'success' as const,
+      failure_message: null,
+    };
+
+    const refundedCopy = getNonPayableOrderCopy(refundedOrder);
+    assert.ok(refundedCopy !== null);
+    assert.equal(refundedCopy.variant, 'warning');
+    assert.match(refundedCopy.title, /Refund/i);
+    assert.doesNotMatch(refundedCopy.description, /\blunas\b/i);
+
+    const refundedCallback = resolvePostCallbackFeedback('success', refundedOrder);
+    assert.equal(refundedCallback.variant, 'warning');
+    assert.doesNotMatch(refundedCallback.message, /\blunas\b/i);
+
+    const lateSettlementOrder = {
+      status: 'expired' as const,
+      payment_status: 'paid' as const,
+      top_up_status: null,
+      failure_message: 'Pesanan telah kedaluwarsa karena melewati batas waktu pembayaran.',
+    };
+
+    const lateCopy = getNonPayableOrderCopy(lateSettlementOrder);
+    assert.ok(lateCopy !== null);
+    assert.equal(lateCopy.variant, 'warning');
+    assert.match(lateCopy.title, /Pembayaran Diterima/i);
+    assert.match(lateCopy.description, /rekonsiliasi manual/i);
+    assert.match(lateCopy.description, /Jangan melakukan pembayaran ulang/i);
+
+    const lateCallback = resolvePostCallbackFeedback('success', lateSettlementOrder);
+    assert.equal(lateCallback.variant, 'warning');
+    assert.match(lateCallback.title, /Pembayaran Diterima/i);
+  });
 });
 
 interface FakeScriptElement {

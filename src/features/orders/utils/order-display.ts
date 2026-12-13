@@ -20,6 +20,74 @@ export interface OrderFailureNotice {
   message: string;
 }
 
+export type OrderStatusSnapshot = Pick<
+  Order,
+  'status' | 'payment_status' | 'top_up_status'
+>;
+
+export type TimelineStepState =
+  | 'completed'
+  | 'current'
+  | 'warning'
+  | 'failed'
+  | 'waiting';
+
+export interface TimelineStep {
+  key: string;
+  label: string;
+  state: TimelineStepState;
+  statusText: string;
+}
+
+const UNSAFE_FAILURE_MESSAGE_PATTERN =
+  /(sqlstate|queryexception|pdoexception|stack trace|fatal error|bearer\s+[a-z0-9._|-]+|[a-z]:\\|\/var\/www\/|\/home\/)/i;
+
+function sanitizeSafeOrderMessage(raw: string | null | undefined): string | null {
+  if (typeof raw !== 'string') {
+    return null;
+  }
+
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 320 || UNSAFE_FAILURE_MESSAGE_PATTERN.test(trimmed)) {
+    return null;
+  }
+
+  return trimmed;
+}
+
+export function isPaymentConfirmedPaid(
+  order: Pick<Order, 'status' | 'payment_status'>
+): boolean {
+  if (order.payment_status !== null) {
+    return order.payment_status === 'paid';
+  }
+
+  return (
+    order.status === 'paid' ||
+    order.status === 'processing' ||
+    order.status === 'success'
+  );
+}
+
+export function isRefundedAfterSuccess(
+  order: Pick<Order, 'status' | 'payment_status'>
+): boolean {
+  return order.status === 'success' && order.payment_status === 'refunded';
+}
+
+export function isLateSettlementRequiresReview(
+  order: OrderStatusSnapshot
+): boolean {
+  return (
+    order.status === 'expired' &&
+    order.payment_status === 'paid' &&
+    order.top_up_status !== 'success' &&
+    order.top_up_status !== 'failed' &&
+    order.top_up_status !== 'in_flight' &&
+    order.top_up_status !== 'reconciling'
+  );
+}
+
 export const ORDER_STATUS_META: Record<OrderStatus, OrderStatusMeta> = {
   pending: {
     label: 'Menunggu Pembayaran',
@@ -125,8 +193,33 @@ const TOP_UP_STATUS_META: Record<TopUpStatus, OrderSubsystemStatusMeta> = {
 };
 
 export function getPaymentStatusMeta(
-  order: Pick<Order, 'status' | 'payment_status'>
+  order: Pick<Order, 'status' | 'payment_status' | 'top_up_status'> | Pick<Order, 'status' | 'payment_status'>
 ): OrderSubsystemStatusMeta {
+  if (isRefundedAfterSuccess(order)) {
+    return {
+      label: 'Dana Dikembalikan',
+      description:
+        'Dana pembayaran berstatus refund setelah item top-up berhasil dikirim. Transaksi ini memerlukan peninjauan tim dukungan.',
+      badgeVariant: 'warning',
+    };
+  }
+
+  const topUpStatus = 'top_up_status' in order ? order.top_up_status : null;
+  if (
+    isLateSettlementRequiresReview({
+      status: order.status,
+      payment_status: order.payment_status,
+      top_up_status: topUpStatus,
+    })
+  ) {
+    return {
+      label: 'Lunas',
+      description:
+        'Pembayaran telah dikonfirmasi diterima setelah batas waktu pesanan berakhir dan memerlukan rekonsiliasi manual.',
+      badgeVariant: 'success',
+    };
+  }
+
   if (order.payment_status) {
     if (Object.hasOwn(PAYMENT_STATUS_META, order.payment_status)) {
       return PAYMENT_STATUS_META[order.payment_status];
@@ -163,7 +256,7 @@ export function getPaymentStatusMeta(
 }
 
 export function getTopUpStatusMeta(
-  order: Pick<Order, 'status' | 'payment_status' | 'top_up_status'>
+  order: OrderStatusSnapshot
 ): OrderSubsystemStatusMeta {
   if (order.top_up_status) {
     if (Object.hasOwn(TOP_UP_STATUS_META, order.top_up_status)) {
@@ -177,6 +270,15 @@ export function getTopUpStatusMeta(
     };
   }
 
+  if (isLateSettlementRequiresReview(order)) {
+    return {
+      label: 'Perlu Rekonsiliasi',
+      description:
+        'Pembayaran sudah diterima setelah pesanan kedaluwarsa. Pengiriman top-up belum dijalankan otomatis dan memerlukan pemeriksaan manual.',
+      badgeVariant: 'warning',
+    };
+  }
+
   if (order.status === 'success') {
     return TOP_UP_STATUS_META.success;
   }
@@ -185,14 +287,17 @@ export function getTopUpStatusMeta(
     return TOP_UP_STATUS_META.pending;
   }
 
-  if (order.status === 'failed' && order.payment_status === 'paid') {
+  if (isPaidButFulfillmentFailed(order)) {
     return TOP_UP_STATUS_META.failed;
   }
 
   if (order.status === 'failed' || order.status === 'expired') {
     return {
       label: 'Tidak Diproses',
-      description: 'Pengiriman top-up tidak dijalankan karena pembayaran belum selesai.',
+      description:
+        order.payment_status === 'refunded'
+          ? 'Pengiriman top-up tidak dijalankan karena dana pembayaran telah berstatus refund.'
+          : 'Pengiriman top-up tidak dijalankan karena pembayaran belum selesai.',
       badgeVariant: 'neutral',
     };
   }
@@ -205,7 +310,7 @@ export function getTopUpStatusMeta(
 }
 
 export function isPaidButFulfillmentFailed(
-  order: Pick<Order, 'status' | 'payment_status' | 'top_up_status'>
+  order: OrderStatusSnapshot
 ): boolean {
   return (
     order.payment_status === 'paid' &&
@@ -216,22 +321,50 @@ export function isPaidButFulfillmentFailed(
 export function getOrderFailureNotice(
   order: Pick<Order, 'status' | 'payment_status' | 'top_up_status' | 'failure_message'>
 ): OrderFailureNotice | null {
+  if (isRefundedAfterSuccess(order)) {
+    return {
+      variant: 'warning',
+      title: 'Pembayaran Berstatus Refund Setelah Top-Up Berhasil',
+      message:
+        'Item top-up tercatat sudah berhasil dikirim ke akun game tujuan, namun pembayaran untuk pesanan ini berstatus refund dan memerlukan peninjauan tim dukungan. Silakan hubungi tim dukungan dengan menyertakan nomor pesanan Anda.',
+    };
+  }
+
   if (isPaidButFulfillmentFailed(order)) {
     return {
       variant: 'error',
       title: 'Pembayaran Diterima, Pengiriman Top-Up Gagal',
       message:
-        order.failure_message ??
+        sanitizeSafeOrderMessage(order.failure_message) ??
         'Pembayaran Anda telah diterima (lunas), namun pengiriman item top-up ke akun game gagal diproses oleh provider. Jangan melakukan pembayaran ulang; silakan hubungi dukungan dengan menyertakan nomor pesanan Anda.',
     };
   }
 
+  if (isLateSettlementRequiresReview(order)) {
+    return {
+      variant: 'warning',
+      title: 'Pembayaran Diterima Setelah Pesanan Kedaluwarsa',
+      message:
+        'Pembayaran Anda telah diterima setelah batas waktu pesanan berakhir, sehingga pesanan ini memerlukan pemeriksaan atau rekonsiliasi manual. Pengiriman top-up tidak dijalankan otomatis dan jangan melakukan pembayaran ulang; silakan hubungi tim dukungan dengan menyertakan nomor pesanan Anda.',
+    };
+  }
+
   if (order.status === 'failed') {
+    if (order.payment_status === 'refunded') {
+      return {
+        variant: 'warning',
+        title: 'Dana Pembayaran Dikembalikan',
+        message:
+          sanitizeSafeOrderMessage(order.failure_message) ??
+          'Dana pembayaran untuk pesanan ini telah berstatus refund sebelum item top-up diselesaikan.',
+      };
+    }
+
     return {
       variant: 'error',
       title: 'Pesanan Gagal',
       message:
-        order.failure_message ??
+        sanitizeSafeOrderMessage(order.failure_message) ??
         'Pembayaran atau pemrosesan pesanan tidak dapat diselesaikan. Silakan buat pesanan baru dari katalog.',
     };
   }
@@ -241,12 +374,125 @@ export function getOrderFailureNotice(
       variant: 'warning',
       title: 'Pesanan Kedaluwarsa',
       message:
-        order.failure_message ??
+        sanitizeSafeOrderMessage(order.failure_message) ??
         'Batas waktu penyelesaian pembayaran telah berakhir. Silakan buat pesanan baru dari katalog.',
     };
   }
 
   return null;
+}
+
+export function buildOrderTimelineSteps(order: OrderStatusSnapshot): TimelineStep[] {
+  const paymentPaid = isPaymentConfirmedPaid(order);
+  const refundedAfterSuccess = isRefundedAfterSuccess(order);
+  const lateSettlement = isLateSettlementRequiresReview(order);
+  const isRefunded = order.payment_status === 'refunded';
+
+  const isPaymentFailed =
+    !paymentPaid &&
+    !isRefunded &&
+    (order.status === 'expired' ||
+      order.status === 'failed' ||
+      order.payment_status === 'failed' ||
+      order.payment_status === 'cancelled' ||
+      order.payment_status === 'expired');
+
+  const isTopUpSuccess =
+    order.status === 'success' || order.top_up_status === 'success';
+
+  const isTopUpFailed =
+    isPaidButFulfillmentFailed(order) || order.top_up_status === 'failed';
+
+  const isTopUpInProgress =
+    !isTopUpSuccess &&
+    !isTopUpFailed &&
+    !lateSettlement &&
+    (order.status === 'paid' ||
+      order.status === 'processing' ||
+      order.top_up_status === 'pending' ||
+      order.top_up_status === 'in_flight' ||
+      order.top_up_status === 'reconciling');
+
+  const paymentStepState: TimelineStepState = isRefunded
+    ? 'warning'
+    : paymentPaid
+      ? 'completed'
+      : isPaymentFailed
+        ? 'failed'
+        : 'current';
+
+  const topUpStepState: TimelineStepState = isTopUpSuccess
+    ? 'completed'
+    : isTopUpFailed
+      ? 'failed'
+      : lateSettlement
+        ? 'warning'
+        : isTopUpInProgress
+          ? 'current'
+          : 'waiting';
+
+  const doneStepState: TimelineStepState = isTopUpSuccess
+    ? 'completed'
+    : 'waiting';
+
+  return [
+    {
+      key: 'created',
+      label: 'Pesanan Dibuat',
+      state: 'completed',
+      statusText: 'Selesai',
+    },
+    {
+      key: 'payment',
+      label: 'Pembayaran Diterima',
+      state: paymentStepState,
+      statusText: isRefunded
+        ? refundedAfterSuccess
+          ? 'Dana Dikembalikan (Perlu Tinjauan)'
+          : 'Dana Dikembalikan'
+        : lateSettlement
+          ? 'Diterima (Setelah Kedaluwarsa)'
+          : paymentPaid
+            ? 'Lunas'
+            : isPaymentFailed
+              ? order.status === 'expired' || order.payment_status === 'expired'
+                ? 'Kedaluwarsa'
+                : 'Gagal / Dibatalkan'
+              : 'Menunggu pembayaran',
+    },
+    {
+      key: 'fulfillment',
+      label: 'Proses Pengiriman Top-Up',
+      state: topUpStepState,
+      statusText:
+        topUpStepState === 'completed'
+          ? 'Selesai'
+          : topUpStepState === 'failed'
+            ? 'Gagal di provider'
+            : lateSettlement
+              ? 'Perlu rekonsiliasi manual'
+              : topUpStepState === 'current'
+                ? order.top_up_status === 'reconciling'
+                  ? 'Memverifikasi provider'
+                  : 'Sedang diproses'
+                : isPaymentFailed || isRefunded
+                  ? 'Tidak dijalankan'
+                  : 'Menunggu pembayaran',
+    },
+    {
+      key: 'success',
+      label: 'Top-Up Selesai',
+      state: doneStepState,
+      statusText:
+        doneStepState === 'completed'
+          ? 'Berhasil'
+          : lateSettlement
+            ? 'Menunggu pemeriksaan'
+            : isTopUpFailed || isPaymentFailed || isRefunded
+              ? 'Belum selesai'
+              : 'Menunggu',
+    },
+  ];
 }
 
 export function formatOrderTimestamp(raw: string | null): string | null {

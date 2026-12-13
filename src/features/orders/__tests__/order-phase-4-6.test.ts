@@ -5,10 +5,13 @@ import {
   buildPostOrderPaymentUrl,
 } from '@/features/orders/utils/checkout-navigation';
 import {
+  buildOrderTimelineSteps,
   getOrderFailureNotice,
   getPaymentStatusMeta,
   getTopUpStatusMeta,
+  isLateSettlementRequiresReview,
   isPaidButFulfillmentFailed,
+  isRefundedAfterSuccess,
 } from '@/features/orders/utils/order-display';
 import {
   ORDER_POLL_INTERVAL_MS,
@@ -171,5 +174,155 @@ describe('Phase 4.6 Checkout Redirect & Safe Auth Redirect', () => {
     assert.equal(getSafeRedirectPath('https://evil.com/phish', '/orders'), '/orders');
     assert.equal(getSafeRedirectPath('//evil.com', '/orders'), '/orders');
     assert.equal(getSafeRedirectPath('/login', '/orders'), '/orders');
+  });
+});
+
+describe('Phase 5.2.3 Payment Edge-Case UX (Refund After Success & Late Settlement)', () => {
+  it('Skenario A (success + paid + success): menampilkan pembayaran lunas dan top-up berhasil tanpa notice', () => {
+    const order = makeOrder({
+      status: 'success',
+      payment_status: 'paid',
+      top_up_status: 'success',
+    });
+
+    const paymentMeta = getPaymentStatusMeta(order);
+    const topUpMeta = getTopUpStatusMeta(order);
+    const steps = buildOrderTimelineSteps(order);
+
+    assert.equal(paymentMeta.label, 'Lunas');
+    assert.equal(paymentMeta.badgeVariant, 'success');
+    assert.equal(topUpMeta.label, 'Top-Up Berhasil');
+    assert.equal(topUpMeta.badgeVariant, 'success');
+    assert.equal(getOrderFailureNotice(order), null);
+    assert.deepEqual(
+      steps.map((step) => [step.key, step.state, step.statusText]),
+      [
+        ['created', 'completed', 'Selesai'],
+        ['payment', 'completed', 'Lunas'],
+        ['fulfillment', 'completed', 'Selesai'],
+        ['success', 'completed', 'Berhasil'],
+      ]
+    );
+  });
+
+  it('Skenario B (success + refunded + success): timeline tidak menampilkan Lunas dan mempertahankan riwayat top-up berhasil', () => {
+    const order = makeOrder({
+      status: 'success',
+      payment_status: 'refunded',
+      top_up_status: 'success',
+    });
+
+    const paymentMeta = getPaymentStatusMeta(order);
+    const topUpMeta = getTopUpStatusMeta(order);
+    const notice = getOrderFailureNotice(order);
+    const steps = buildOrderTimelineSteps(order);
+
+    assert.equal(isRefundedAfterSuccess(order), true);
+    assert.equal(paymentMeta.label, 'Dana Dikembalikan');
+    assert.equal(paymentMeta.badgeVariant, 'warning');
+    assert.doesNotMatch(paymentMeta.description, /\blunas\b/i);
+    assert.equal(topUpMeta.label, 'Top-Up Berhasil');
+    assert.equal(topUpMeta.badgeVariant, 'success');
+
+    assert.ok(notice !== null);
+    assert.equal(notice.variant, 'warning');
+    assert.match(notice.title, /refund/i);
+    assert.doesNotMatch(notice.message, /\b(lunas|otomatis dibatalkan)\b/i);
+
+    const paymentStep = steps.find((step) => step.key === 'payment');
+    const fulfillmentStep = steps.find((step) => step.key === 'fulfillment');
+    const successStep = steps.find((step) => step.key === 'success');
+
+    assert.ok(paymentStep && fulfillmentStep && successStep);
+    assert.equal(paymentStep.state, 'warning');
+    assert.doesNotMatch(paymentStep.statusText, /\blunas\b/i);
+    assert.match(paymentStep.statusText, /Dana Dikembalikan/i);
+    assert.equal(fulfillmentStep.state, 'completed');
+    assert.equal(successStep.state, 'completed');
+  });
+
+  it('Skenario C (expired + paid + null): menampilkan pembayaran diterima dan top-up perlu rekonsiliasi manual', () => {
+    const order = makeOrder({
+      status: 'expired',
+      payment_status: 'paid',
+      top_up_status: null,
+      failure_message: 'Pesanan telah kedaluwarsa karena melewati batas waktu pembayaran.',
+    });
+
+    const paymentMeta = getPaymentStatusMeta(order);
+    const topUpMeta = getTopUpStatusMeta(order);
+    const notice = getOrderFailureNotice(order);
+    const steps = buildOrderTimelineSteps(order);
+
+    assert.equal(isLateSettlementRequiresReview(order), true);
+    assert.equal(paymentMeta.label, 'Lunas');
+    assert.equal(paymentMeta.badgeVariant, 'success');
+    assert.equal(topUpMeta.label, 'Perlu Rekonsiliasi');
+    assert.equal(topUpMeta.badgeVariant, 'warning');
+    assert.doesNotMatch(topUpMeta.description, /pembayaran belum/i);
+
+    assert.ok(notice !== null);
+    assert.equal(notice.variant, 'warning');
+    assert.match(notice.title, /Pembayaran Diterima/i);
+    assert.match(notice.message, /rekonsiliasi manual/i);
+    assert.match(notice.message, /Jangan melakukan pembayaran ulang/i);
+    assert.doesNotMatch(notice.message, /buat pesanan baru/i);
+
+    const paymentStep = steps.find((step) => step.key === 'payment');
+    const fulfillmentStep = steps.find((step) => step.key === 'fulfillment');
+    assert.ok(paymentStep && fulfillmentStep);
+    assert.equal(paymentStep.state, 'completed');
+    assert.match(paymentStep.statusText, /Diterima/i);
+    assert.equal(fulfillmentStep.state, 'warning');
+    assert.notEqual(fulfillmentStep.statusText, 'Menunggu pembayaran');
+    assert.match(fulfillmentStep.statusText, /rekonsiliasi manual/i);
+  });
+
+  it('Skenario D (pending + pending + null) dan Skenario E (failed + paid + failed): konsisten pada timeline & notice', () => {
+    const pendingOrder = makeOrder({
+      status: 'pending',
+      payment_status: 'pending',
+      top_up_status: null,
+    });
+    assert.equal(getOrderFailureNotice(pendingOrder), null);
+    assert.deepEqual(
+      buildOrderTimelineSteps(pendingOrder).map((step) => [step.key, step.state]),
+      [
+        ['created', 'completed'],
+        ['payment', 'current'],
+        ['fulfillment', 'waiting'],
+        ['success', 'waiting'],
+      ]
+    );
+
+    const failedFulfillmentOrder = makeOrder({
+      status: 'failed',
+      payment_status: 'paid',
+      top_up_status: 'failed',
+    });
+    const failedNotice = getOrderFailureNotice(failedFulfillmentOrder);
+    assert.ok(failedNotice !== null);
+    assert.doesNotMatch(failedNotice.message, /pembayaran gagal|belum dibayar/i);
+    assert.deepEqual(
+      buildOrderTimelineSteps(failedFulfillmentOrder).map((step) => [step.key, step.state]),
+      [
+        ['created', 'completed'],
+        ['payment', 'completed'],
+        ['fulfillment', 'failed'],
+        ['success', 'waiting'],
+      ]
+    );
+  });
+
+  it('menyaring pesan internal backend pada failure_message sebelum ditampilkan', () => {
+    const order = makeOrder({
+      status: 'failed',
+      payment_status: 'failed',
+      failure_message: 'SQLSTATE[42703]: Undefined column at /var/www/app/Service.php',
+    });
+
+    const notice = getOrderFailureNotice(order);
+    assert.ok(notice !== null);
+    assert.doesNotMatch(notice.message, /SQLSTATE|\/var\/www/i);
   });
 });

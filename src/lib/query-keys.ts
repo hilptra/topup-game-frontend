@@ -5,6 +5,7 @@ import {
 } from '@/features/catalog/utils/catalog-filters';
 import type {
   AdminDashboardQueryParams,
+  AdminGamesQueryParams,
   GameDetailQueryParams,
   GamesQueryParams,
   OrdersQueryParams,
@@ -100,6 +101,25 @@ export const queryKeys = {
           group_by: params?.group_by ?? null,
         },
       ] as const,
+    gamesRoot: () => ['admin', 'games'] as const,
+    gamesListRoot: () => ['admin', 'games', 'list'] as const,
+    games: (params?: AdminGamesQueryParams) =>
+      [
+        'admin',
+        'games',
+        'list',
+        {
+          q: normalizeFilterText(params?.q) ?? null,
+          is_active:
+            typeof params?.is_active === 'boolean' ? params.is_active : null,
+          platform: normalizeFilterText(params?.platform) ?? null,
+          genre: normalizeFilterText(params?.genre) ?? null,
+          tag: normalizeFilterText(params?.tag) ?? null,
+          page: normalizePositiveInt(params?.page) ?? 1,
+          per_page: normalizePositiveInt(params?.per_page) ?? 15,
+        },
+      ] as const,
+    gameDetail: (id: number) => ['admin', 'games', 'detail', id] as const,
   },
 } as const;
 

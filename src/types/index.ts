@@ -368,3 +368,79 @@ export interface AdminDashboardData {
     recent_admin_activities: AdminRecentActivityItem[];
   };
 }
+
+export interface AdminGameTaxonomyOption {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+export interface AdminGameTaxonomyItem extends AdminGameTaxonomyOption {
+  is_active: boolean;
+}
+
+export interface AdminGame {
+  id: number;
+  name: string;
+  slug: string;
+  thumbnail: string | null;
+  requires_server_id: boolean;
+  is_active: boolean;
+  products_count: number;
+  platform_ids?: number[];
+  genre_ids?: number[];
+  tag_ids?: number[];
+  platforms?: AdminGameTaxonomyItem[];
+  genres?: AdminGameTaxonomyItem[];
+  tags?: AdminGameTaxonomyItem[];
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface AdminGamesFiltersMeta {
+  platforms: AdminGameTaxonomyOption[];
+  genres: AdminGameTaxonomyOption[];
+  tags: AdminGameTaxonomyOption[];
+}
+
+export interface AdminGamesQueryParams {
+  q?: string;
+  is_active?: boolean;
+  platform?: string;
+  genre?: string;
+  tag?: string;
+  page?: number;
+  per_page?: number;
+}
+
+export interface AdminGamesListMeta extends PaginationMeta {
+  filters: AdminGamesFiltersMeta;
+}
+
+export interface AdminGamesApiResponse {
+  data: AdminGame[];
+  links: PaginationLinks;
+  meta: AdminGamesListMeta;
+}
+
+export interface CreateAdminGamePayload {
+  name: string;
+  slug?: string | null;
+  thumbnail?: string | null;
+  requires_server_id?: boolean;
+  is_active?: boolean;
+  platform_ids?: number[];
+  genre_ids?: number[];
+  tag_ids?: number[];
+}
+
+export interface UpdateAdminGamePayload {
+  name?: string;
+  slug?: string;
+  thumbnail?: string | null;
+  requires_server_id?: boolean;
+  is_active?: boolean;
+  platform_ids?: number[];
+  genre_ids?: number[];
+  tag_ids?: number[];
+}

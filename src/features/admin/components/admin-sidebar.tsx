@@ -31,7 +31,7 @@ interface NavItem {
 
 const ADMIN_NAV_ITEMS: NavItem[] = [
   { key: 'dashboard', label: 'Dashboard', href: '/admin', icon: LayoutDashboard },
-  { key: 'games', label: 'Games', icon: Gamepad2, comingSoon: true },
+  { key: 'games', label: 'Games', href: '/admin/games', icon: Gamepad2 },
   { key: 'products', label: 'Products', icon: Package, comingSoon: true },
   { key: 'orders', label: 'Orders', icon: Receipt, comingSoon: true },
   { key: 'payments', label: 'Payments', icon: CreditCard, comingSoon: true },

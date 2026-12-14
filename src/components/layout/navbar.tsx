@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   Receipt,
+  Shield,
   User as UserIcon,
   X,
 } from 'lucide-react';
@@ -108,6 +109,21 @@ export function Navbar() {
               >
                 <Receipt className="h-4 w-4 text-cyan-400" aria-hidden="true" />
                 <span>Pesanan Saya</span>
+              </Link>
+            )}
+
+            {isAuthenticated && user?.role === 'admin' && (
+              <Link
+                href="/admin"
+                aria-current={pathname.startsWith('/admin') ? 'page' : undefined}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  pathname.startsWith('/admin')
+                    ? 'bg-surface-elevated text-white border border-border-strong/70'
+                    : 'text-muted-foreground hover:bg-surface hover:text-foreground'
+                }`}
+              >
+                <Shield className="h-4 w-4 text-indigo-400" aria-hidden="true" />
+                <span>Admin Panel</span>
               </Link>
             )}
           </div>
@@ -219,6 +235,22 @@ export function Navbar() {
               >
                 <Receipt className="h-4 w-4 text-cyan-400" aria-hidden="true" />
                 <span>Pesanan Saya</span>
+              </Link>
+            )}
+
+            {isAuthenticated && user?.role === 'admin' && (
+              <Link
+                href="/admin"
+                onClick={closeMobileMenu}
+                aria-current={pathname.startsWith('/admin') ? 'page' : undefined}
+                className={`flex min-h-11 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  pathname.startsWith('/admin')
+                    ? 'bg-surface-elevated text-white border border-border-strong/70'
+                    : 'text-muted-foreground hover:bg-surface-elevated hover:text-white'
+                }`}
+              >
+                <Shield className="h-4 w-4 text-indigo-400" aria-hidden="true" />
+                <span>Admin Panel</span>
               </Link>
             )}
 

@@ -218,3 +218,153 @@ export type ApiErrorCode =
   | 'RATE_LIMITED'
   | 'SERVER_ERROR'
   | 'UNKNOWN_ERROR';
+
+export type AdminDashboardGroupBy = 'day' | 'week' | 'month' | 'year';
+
+export interface AdminDashboardQueryParams {
+  from?: string;
+  to?: string;
+  compare_from?: string;
+  compare_to?: string;
+  group_by?: AdminDashboardGroupBy;
+}
+
+export interface AdminDashboardComparisonMetric<TValue = number> {
+  current: TValue;
+  previous: TValue;
+  change_percent: number | null;
+}
+
+export interface AdminDashboardSummary {
+  total_orders: number;
+  total_revenue: string;
+  successful_top_ups: number;
+  payments_needing_reconciliation: number;
+  top_ups_needing_reconciliation: number;
+  comparison: {
+    from: string;
+    to: string;
+    metrics: {
+      total_orders: AdminDashboardComparisonMetric<number>;
+      successful_top_ups: AdminDashboardComparisonMetric<number>;
+      payments_needing_reconciliation: AdminDashboardComparisonMetric<number>;
+      top_ups_needing_reconciliation: AdminDashboardComparisonMetric<number>;
+      total_revenue: AdminDashboardComparisonMetric<string>;
+    };
+  } | null;
+}
+
+export interface AdminRevenueOverTimePoint {
+  bucket: string;
+  label: string;
+  revenue: string;
+  paid_transactions_count: number;
+}
+
+export interface AdminTransactionTrendPoint {
+  bucket: string;
+  label: string;
+  orders_count: number;
+  payments_by_status: Record<PaymentStatus, number>;
+}
+
+export interface AdminBestSellingGame {
+  game_id: number;
+  game_name: string;
+  game_slug: string;
+  successful_transactions_count: number;
+  total_revenue: string;
+}
+
+export interface AdminBestSellingProduct {
+  product_id: number;
+  product_name: string;
+  game_id: number;
+  game_name: string;
+  successful_transactions_count: number;
+  total_revenue: string;
+}
+
+export interface AdminRecentOrderItem {
+  id: number;
+  order_number: string;
+  game_name: string | null;
+  product_name: string;
+  price: string;
+  status: OrderStatus;
+  payment_status: PaymentStatus | null;
+  top_up_status: TopUpStatus | null;
+  created_at: string | null;
+}
+
+export interface AdminAttentionPaymentItem {
+  payment_id: number;
+  order_id: number;
+  order_number: string | null;
+  order_status: OrderStatus | null;
+  midtrans_order_id: string;
+  payment_status: PaymentStatus;
+  provider_status: string | null;
+  amount: string;
+  created_at: string | null;
+}
+
+export interface AdminAttentionTopUpItem {
+  top_up_transaction_id: number;
+  order_id: number;
+  order_number: string | null;
+  order_status: OrderStatus | null;
+  status: TopUpStatus;
+  reconciliation_required: boolean;
+  attempt_count: number;
+  submitted_at: string | null;
+}
+
+export interface AdminRecentActivityItem {
+  id: number;
+  admin_name: string | null;
+  action: string;
+  target_type: string | null;
+  target_id: number | null;
+  description: string | null;
+  created_at: string | null;
+}
+
+export interface AdminDashboardData {
+  filters: {
+    from: string;
+    to: string;
+    compare_from: string | null;
+    compare_to: string | null;
+    group_by: AdminDashboardGroupBy;
+    timezone: string;
+  };
+  total_orders: number;
+  orders_by_status: Record<OrderStatus, number>;
+  total_revenue: string;
+  payments_needing_reconciliation: number;
+  top_ups_needing_reconciliation: number;
+  top_ups_by_status: Record<TopUpStatus, number>;
+  summary: AdminDashboardSummary;
+  charts: {
+    revenue_over_time: AdminRevenueOverTimePoint[];
+    transaction_trends: AdminTransactionTrendPoint[];
+    payment_comparison: Record<PaymentStatus, number>;
+    top_up_trends: Record<TopUpStatus, number>;
+    best_selling_games: AdminBestSellingGame[];
+    best_selling_products: AdminBestSellingProduct[];
+    order_status_distribution: Record<OrderStatus, number>;
+  };
+  widgets: {
+    recent_orders: AdminRecentOrderItem[];
+    payment_status_summary: Record<PaymentStatus, number>;
+    top_up_status_summary: Record<TopUpStatus, number>;
+    attention_items: {
+      payments: AdminAttentionPaymentItem[];
+      top_ups: AdminAttentionTopUpItem[];
+    };
+    best_selling_games: AdminBestSellingGame[];
+    best_selling_products: AdminBestSellingProduct[];
+    recent_admin_activities: AdminRecentActivityItem[];
+  };
+}

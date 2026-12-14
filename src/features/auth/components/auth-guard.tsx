@@ -3,8 +3,14 @@
 import { Suspense, useEffect } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
+import {
+  resolveAdminGuardDecision,
+  type AdminGuardDecision,
+} from '@/features/admin/utils/admin-dashboard';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { getSafeRedirectPath } from '@/lib/form-errors';
+
+export { resolveAdminGuardDecision, type AdminGuardDecision };
 
 function AuthLoadingScreen() {
   return (
@@ -45,6 +51,47 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   return (
     <Suspense fallback={<AuthLoadingScreen />}>
       <RequireAuthInner>{children}</RequireAuthInner>
+    </Suspense>
+  );
+}
+
+function RequireAdminInner({ children }: { children: React.ReactNode }) {
+  const { user, isAuthenticated, isLoading } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryString = searchParams.toString();
+
+  const decision = resolveAdminGuardDecision({
+    isLoading,
+    isAuthenticated,
+    role: user?.role,
+  });
+
+  useEffect(() => {
+    if (decision === 'redirect_login') {
+      const fullPath = queryString ? `${pathname}?${queryString}` : pathname;
+      const safeNext = getSafeRedirectPath(fullPath, '/admin');
+      router.replace(`/login?redirect=${encodeURIComponent(safeNext)}`);
+      return;
+    }
+
+    if (decision === 'redirect_customer') {
+      router.replace('/');
+    }
+  }, [decision, pathname, queryString, router]);
+
+  if (decision !== 'allow') {
+    return <AuthLoadingScreen />;
+  }
+
+  return <>{children}</>;
+}
+
+export function RequireAdmin({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<AuthLoadingScreen />}>
+      <RequireAdminInner>{children}</RequireAdminInner>
     </Suspense>
   );
 }

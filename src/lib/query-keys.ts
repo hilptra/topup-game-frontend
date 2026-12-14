@@ -4,6 +4,7 @@ import {
   normalizeFilterText,
 } from '@/features/catalog/utils/catalog-filters';
 import type {
+  AdminDashboardQueryParams,
   GameDetailQueryParams,
   GamesQueryParams,
   OrdersQueryParams,
@@ -84,6 +85,21 @@ export const queryKeys = {
       ] as const,
     orderDetail: (orderId: number) => ['orders', 'detail', orderId] as const,
     invalidOrderDetail: () => ['orders', 'detail', 'invalid'] as const,
+  },
+  admin: {
+    root: () => ['admin'] as const,
+    dashboard: (params?: AdminDashboardQueryParams) =>
+      [
+        'admin',
+        'dashboard',
+        {
+          from: params?.from ?? null,
+          to: params?.to ?? null,
+          compare_from: params?.compare_from ?? null,
+          compare_to: params?.compare_to ?? null,
+          group_by: params?.group_by ?? null,
+        },
+      ] as const,
   },
 } as const;
 

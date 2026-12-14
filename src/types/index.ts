@@ -444,3 +444,73 @@ export interface UpdateAdminGamePayload {
   genre_ids?: number[];
   tag_ids?: number[];
 }
+
+export type AdminProductType = ProductType;
+
+export interface AdminProductGame {
+  id: number;
+  name: string;
+  slug: string;
+  is_active: boolean;
+}
+
+export interface AdminProduct {
+  id: number;
+  game_id: number;
+  game?: AdminProductGame;
+  name: string;
+  price: string;
+  base_price: string | null;
+  product_type: AdminProductType;
+  product_type_label: string | null;
+  sort_order: number;
+  is_active: boolean;
+  orders_count: number;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface AdminProductFilters {
+  games: AdminProductGame[];
+  product_types: ProductTypeOption[];
+}
+
+export interface AdminProductsQueryParams {
+  q?: string;
+  game_id?: number;
+  product_type?: AdminProductType;
+  is_active?: boolean;
+  sort?: ProductSortOption;
+  page?: number;
+  per_page?: number;
+}
+
+export interface AdminProductsListMeta extends PaginationMeta {
+  filters: AdminProductFilters;
+}
+
+export interface AdminProductsApiResponse {
+  data: AdminProduct[];
+  links: PaginationLinks;
+  meta: AdminProductsListMeta;
+}
+
+export interface CreateAdminProductPayload {
+  game_id: number;
+  name: string;
+  price: string;
+  base_price?: string | null;
+  product_type?: AdminProductType;
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export interface UpdateAdminProductPayload {
+  game_id?: number;
+  name?: string;
+  price?: string;
+  base_price?: string | null;
+  product_type?: AdminProductType;
+  sort_order?: number;
+  is_active?: boolean;
+}

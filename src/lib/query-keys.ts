@@ -6,6 +6,7 @@ import {
 import type {
   AdminDashboardQueryParams,
   AdminGamesQueryParams,
+  AdminProductsQueryParams,
   GameDetailQueryParams,
   GamesQueryParams,
   OrdersQueryParams,
@@ -120,6 +121,27 @@ export const queryKeys = {
         },
       ] as const,
     gameDetail: (id: number) => ['admin', 'games', 'detail', id] as const,
+    productsRoot: () => ['admin', 'products'] as const,
+    productsListRoot: () => ['admin', 'products', 'list'] as const,
+    products: (params?: AdminProductsQueryParams) =>
+      [
+        'admin',
+        'products',
+        'list',
+        {
+          q: normalizeFilterText(params?.q) ?? null,
+          game_id: normalizePositiveInt(params?.game_id),
+          product_type: isProductType(params?.product_type)
+            ? params.product_type
+            : null,
+          is_active:
+            typeof params?.is_active === 'boolean' ? params.is_active : null,
+          sort: normalizeSort(params?.sort),
+          page: normalizePositiveInt(params?.page) ?? 1,
+          per_page: normalizePositiveInt(params?.per_page) ?? 15,
+        },
+      ] as const,
+    productDetail: (id: number) => ['admin', 'products', 'detail', id] as const,
   },
 } as const;
 

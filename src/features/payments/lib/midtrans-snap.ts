@@ -38,18 +38,54 @@ export function resetMidtransSnapLoaderForTests(): void {
   snapScriptPromise = null;
 }
 
-export function getMidtransClientKey(): string | null {
-  const rawKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY?.trim();
-  if (!rawKey) {
-    return null;
+export function validateSandboxClientKey(
+  rawKey: string | undefined
+): { valid: true; key: string } | { valid: false; reason: string } {
+  const normalizedKey = rawKey?.trim() ?? '';
+  if (!normalizedKey) {
+    return {
+      valid: false,
+      reason: 'Konfigurasi Client Key Midtrans Sandbox belum tersedia.',
+    };
   }
 
   // Never accept a Midtrans Server Key on the client side.
-  if (rawKey.includes('Mid-server-')) {
-    return null;
+  if (normalizedKey.includes('Mid-server-')) {
+    return {
+      valid: false,
+      reason:
+        'Server Key Midtrans tidak boleh digunakan di frontend. Aplikasi ini hanya mendukung Midtrans Sandbox.',
+    };
   }
 
-  return rawKey;
+  if (normalizedKey.startsWith('Mid-client-')) {
+    return {
+      valid: false,
+      reason:
+        'Client Key Midtrans Production tidak diizinkan. Aplikasi ini hanya mendukung Midtrans Sandbox.',
+    };
+  }
+
+  if (!normalizedKey.startsWith('SB-Mid-client-')) {
+    return {
+      valid: false,
+      reason:
+        'Format Client Key Midtrans Sandbox tidak valid. Aplikasi ini hanya mendukung Midtrans Sandbox.',
+    };
+  }
+
+  return {
+    valid: true,
+    key: normalizedKey,
+  };
+}
+
+export function getMidtransClientKey(): string | null {
+  const validation = validateSandboxClientKey(
+    process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY
+  );
+
+  return validation.valid ? validation.key : null;
 }
 
 export function loadMidtransSnapScript(
@@ -62,12 +98,11 @@ export function loadMidtransSnapScript(
     );
   }
 
-  const normalizedKey = clientKey.trim();
-  if (!normalizedKey || normalizedKey.includes('Mid-server-')) {
-    return Promise.reject(
-      new Error('Konfigurasi Client Key Midtrans Sandbox tidak valid.')
-    );
+  const validation = validateSandboxClientKey(clientKey);
+  if (!validation.valid) {
+    return Promise.reject(new Error(validation.reason));
   }
+  const normalizedKey = validation.key;
 
   if (window.snap && typeof window.snap.pay === 'function') {
     return Promise.resolve(window.snap);

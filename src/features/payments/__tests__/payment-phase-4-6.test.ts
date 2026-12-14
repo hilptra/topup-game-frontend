@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  MIDTRANS_SNAP_SANDBOX_SCRIPT_URL,
+  getMidtransClientKey,
   loadMidtransSnapScript,
   resetMidtransSnapLoaderForTests,
 } from '@/features/payments/lib/midtrans-snap';
@@ -226,6 +228,67 @@ describe('Phase 4.6 Midtrans Snap Script Loader', () => {
       resetMidtransSnapLoaderForTests();
       globalRef.window = originalWindow;
       globalRef.document = originalDocument;
+    }
+  });
+
+  it('menerima SB-Mid-client- pada URL Sandbox dan menolak Mid-client-, Server Key, serta key kosong', async () => {
+    const globalRef = globalThis as unknown as {
+      window?: unknown;
+      document?: unknown;
+    };
+    const originalWindow = globalRef.window;
+    const originalDocument = globalRef.document;
+    const originalClientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
+
+    try {
+      process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = 'SB-Mid-client-valid-demo';
+      assert.equal(getMidtransClientKey(), 'SB-Mid-client-valid-demo');
+
+      process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = 'Mid-client-prod-secret';
+      assert.equal(getMidtransClientKey(), null);
+
+      process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = 'SB-Mid-server-secret';
+      assert.equal(getMidtransClientKey(), null);
+
+      process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = '   ';
+      assert.equal(getMidtransClientKey(), null);
+
+      resetMidtransSnapLoaderForTests();
+      const { headChildren, fakeDocument, fakeWindow } = createFakeDom();
+      globalRef.window = fakeWindow;
+      globalRef.document = fakeDocument;
+
+      await assert.rejects(
+        loadMidtransSnapScript('Mid-client-prod-secret'),
+        /Midtrans Sandbox/i
+      );
+      await assert.rejects(
+        loadMidtransSnapScript('SB-Mid-server-secret'),
+        /Midtrans Sandbox/i
+      );
+      await assert.rejects(loadMidtransSnapScript('   '), /belum tersedia/i);
+      assert.equal(headChildren.length, 0);
+
+      const pValid = loadMidtransSnapScript('SB-Mid-client-valid-demo');
+      assert.equal(headChildren.length, 1);
+      assert.equal(headChildren[0].src, MIDTRANS_SNAP_SANDBOX_SCRIPT_URL);
+      assert.equal(
+        MIDTRANS_SNAP_SANDBOX_SCRIPT_URL,
+        'https://app.sandbox.midtrans.com/snap/snap.js'
+      );
+
+      fakeWindow.snap = { pay: () => undefined };
+      headChildren[0].dispatch('load');
+      await pValid;
+    } finally {
+      resetMidtransSnapLoaderForTests();
+      globalRef.window = originalWindow;
+      globalRef.document = originalDocument;
+      if (originalClientKey === undefined) {
+        delete process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
+      } else {
+        process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = originalClientKey;
+      }
     }
   });
 });

@@ -231,7 +231,7 @@ describe('Phase 4.6 Midtrans Snap Script Loader', () => {
     }
   });
 
-  it('menerima SB-Mid-client- pada URL Sandbox dan menolak Mid-client-, Server Key, serta key kosong', async () => {
+  it('menerima Client Key Sandbox format lama (SB-Mid-client-) maupun terbaru (Mid-client-) pada URL Sandbox dan menolak Server Key, format acak, serta key kosong', async () => {
     const globalRef = globalThis as unknown as {
       window?: unknown;
       document?: unknown;
@@ -244,10 +244,16 @@ describe('Phase 4.6 Midtrans Snap Script Loader', () => {
       process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = 'SB-Mid-client-valid-demo';
       assert.equal(getMidtransClientKey(), 'SB-Mid-client-valid-demo');
 
-      process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = 'Mid-client-prod-secret';
-      assert.equal(getMidtransClientKey(), null);
+      process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = 'Mid-client-new-sandbox-demo';
+      assert.equal(getMidtransClientKey(), 'Mid-client-new-sandbox-demo');
 
       process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = 'SB-Mid-server-secret';
+      assert.equal(getMidtransClientKey(), null);
+
+      process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = 'Mid-server-secret';
+      assert.equal(getMidtransClientKey(), null);
+
+      process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = 'your_midtrans_sandbox_client_key';
       assert.equal(getMidtransClientKey(), null);
 
       process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = '   ';
@@ -259,17 +265,21 @@ describe('Phase 4.6 Midtrans Snap Script Loader', () => {
       globalRef.document = fakeDocument;
 
       await assert.rejects(
-        loadMidtransSnapScript('Mid-client-prod-secret'),
+        loadMidtransSnapScript('SB-Mid-server-secret'),
         /Midtrans Sandbox/i
       );
       await assert.rejects(
-        loadMidtransSnapScript('SB-Mid-server-secret'),
+        loadMidtransSnapScript('Mid-server-secret'),
         /Midtrans Sandbox/i
+      );
+      await assert.rejects(
+        loadMidtransSnapScript('your_midtrans_sandbox_client_key'),
+        /Format Client Key Midtrans tidak valid/i
       );
       await assert.rejects(loadMidtransSnapScript('   '), /belum tersedia/i);
       assert.equal(headChildren.length, 0);
 
-      const pValid = loadMidtransSnapScript('SB-Mid-client-valid-demo');
+      const pValid = loadMidtransSnapScript('Mid-client-new-sandbox-demo');
       assert.equal(headChildren.length, 1);
       assert.equal(headChildren[0].src, MIDTRANS_SNAP_SANDBOX_SCRIPT_URL);
       assert.equal(

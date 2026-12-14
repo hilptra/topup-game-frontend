@@ -38,6 +38,8 @@ export function resetMidtransSnapLoaderForTests(): void {
   snapScriptPromise = null;
 }
 
+const SANDBOX_CLIENT_KEY_PATTERN = /^(?:SB-)?Mid-client-\S+$/;
+
 export function validateSandboxClientKey(
   rawKey: string | undefined
 ): { valid: true; key: string } | { valid: false; reason: string } {
@@ -49,7 +51,7 @@ export function validateSandboxClientKey(
     };
   }
 
-  // Never accept a Midtrans Server Key on the client side.
+  // Never accept a Midtrans Server Key / Signature Secret Key on the client side.
   if (normalizedKey.includes('Mid-server-')) {
     return {
       valid: false,
@@ -58,19 +60,11 @@ export function validateSandboxClientKey(
     };
   }
 
-  if (normalizedKey.startsWith('Mid-client-')) {
+  if (/\s/.test(normalizedKey) || !SANDBOX_CLIENT_KEY_PATTERN.test(normalizedKey)) {
     return {
       valid: false,
       reason:
-        'Client Key Midtrans Production tidak diizinkan. Aplikasi ini hanya mendukung Midtrans Sandbox.',
-    };
-  }
-
-  if (!normalizedKey.startsWith('SB-Mid-client-')) {
-    return {
-      valid: false,
-      reason:
-        'Format Client Key Midtrans Sandbox tidak valid. Aplikasi ini hanya mendukung Midtrans Sandbox.',
+        'Format Client Key Midtrans tidak valid. Gunakan Client Key Midtrans Sandbox (Mid-client-... atau SB-Mid-client-...).',
     };
   }
 

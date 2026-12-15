@@ -34,7 +34,7 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
   { key: 'games', label: 'Games', href: '/admin/games', icon: Gamepad2 },
   { key: 'products', label: 'Products', href: '/admin/products', icon: Package },
   { key: 'orders', label: 'Orders', href: '/admin/orders', icon: Receipt },
-  { key: 'payments', label: 'Payments', icon: CreditCard, comingSoon: true },
+  { key: 'payments', label: 'Payments', href: '/admin/payments', icon: CreditCard },
   { key: 'top-ups', label: 'Top-Up Transactions', icon: Activity, comingSoon: true },
   { key: 'users', label: 'Users', icon: Users, comingSoon: true },
   { key: 'audit-logs', label: 'Audit Logs', icon: ScrollText, comingSoon: true },

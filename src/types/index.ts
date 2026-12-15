@@ -601,3 +601,74 @@ export interface AdminOrdersApiResponse {
   links: PaginationLinks;
   meta: AdminOrdersListMeta;
 }
+
+export type AdminPaymentReconciliationReason =
+  | 'challenged'
+  | 'snap_uncertain'
+  | 'stale_snap_request'
+  | 'late_settlement';
+
+export interface AdminPaymentOrderSummary {
+  id: number;
+  order_number: string;
+  status: OrderStatus;
+  product_name_snapshot: string;
+  price_snapshot: string;
+  game_account_id: string;
+  game_server_id: string | null;
+  customer: AdminOrderCustomer | null;
+  product: AdminOrderProduct | null;
+}
+
+export interface AdminPaymentAttemptItem extends AdminOrderPaymentAttempt {
+  id: number;
+}
+
+export interface AdminPayment {
+  id: number;
+  order_id: number;
+  attempt_number: number;
+  payment_method: string | null;
+  midtrans_order_id: string;
+  midtrans_transaction_id: string | null;
+  amount: string;
+  status: PaymentStatus;
+  provider_status: string | null;
+  fraud_status: string | null;
+  has_snap_token: boolean;
+  paid_at: string | null;
+  snap_requested_at: string | null;
+  snap_expires_at: string | null;
+  needs_reconciliation: boolean;
+  reconciliation_reason: AdminPaymentReconciliationReason | string | null;
+  order?: AdminPaymentOrderSummary | null;
+  order_attempts?: AdminPaymentAttemptItem[];
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface AdminPaymentFiltersMeta {
+  statuses: PaymentStatus[];
+  payment_methods: string[];
+}
+
+export interface AdminPaymentsQueryParams {
+  q?: string;
+  status?: PaymentStatus;
+  payment_method?: string;
+  needs_reconciliation?: boolean;
+  from?: string;
+  to?: string;
+  page?: number;
+  per_page?: number;
+}
+
+export interface AdminPaymentsListMeta extends PaginationMeta {
+  filters: AdminPaymentFiltersMeta;
+}
+
+export interface AdminPaymentsApiResponse {
+  data: AdminPayment[];
+  links: PaginationLinks;
+  meta: AdminPaymentsListMeta;
+}

@@ -514,3 +514,90 @@ export interface UpdateAdminProductPayload {
   sort_order?: number;
   is_active?: boolean;
 }
+
+export interface AdminOrderCustomer {
+  id: number;
+  name: string;
+  email: string;
+}
+
+export interface AdminOrderProductGame {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+export interface AdminOrderProduct {
+  id: number;
+  name: string;
+  game: AdminOrderProductGame | null;
+}
+
+export interface AdminOrderPaymentAttempt {
+  attempt_number: number;
+  payment_method: string | null;
+  midtrans_order_id: string;
+  midtrans_transaction_id: string | null;
+  amount: string;
+  status: PaymentStatus;
+  provider_status: string | null;
+  fraud_status: string | null;
+  paid_at: string | null;
+  snap_expires_at: string | null;
+  created_at: string | null;
+}
+
+export interface AdminOrderTopUpTransaction {
+  provider: string;
+  provider_reference_id: string | null;
+  status: TopUpStatus;
+  attempt_count: number;
+  submitted_at: string | null;
+  reconciliation_required: boolean;
+}
+
+export interface AdminOrder {
+  id: number;
+  order_number: string;
+  status: OrderStatus;
+  game_account_id: string;
+  game_server_id: string | null;
+  product_name_snapshot: string;
+  price_snapshot: string;
+  customer?: AdminOrderCustomer | null;
+  product?: AdminOrderProduct | null;
+  latest_payment?: AdminOrderPaymentAttempt | null;
+  payments?: AdminOrderPaymentAttempt[];
+  top_up_transaction?: AdminOrderTopUpTransaction | null;
+  needs_reconciliation: boolean;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface AdminOrderFiltersMeta {
+  order_statuses: OrderStatus[];
+  payment_statuses: PaymentStatus[];
+  top_up_statuses: TopUpStatus[];
+}
+
+export interface AdminOrdersQueryParams {
+  q?: string;
+  status?: OrderStatus;
+  payment_status?: PaymentStatus;
+  top_up_status?: TopUpStatus;
+  needs_reconciliation?: boolean;
+  from?: string;
+  to?: string;
+  page?: number;
+  per_page?: number;
+}
+
+export interface AdminOrdersListMeta extends PaginationMeta {
+  filters: AdminOrderFiltersMeta;
+}
+
+export interface AdminOrdersApiResponse {
+  data: AdminOrder[];
+  links: PaginationLinks;
+  meta: AdminOrdersListMeta;
+}

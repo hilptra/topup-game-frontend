@@ -56,7 +56,7 @@ export function AdminUsersTable({
                 return (
                   <tr
                     key={user.id}
-                    className="transition-colors hover:bg-white/[0.02]"
+                    className="transition-colors hover:bg-white/2"
                   >
                     <td className="px-4 py-3.5 font-mono text-xs font-semibold text-foreground">
                       #{user.id}

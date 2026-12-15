@@ -672,3 +672,61 @@ export interface AdminPaymentsApiResponse {
   links: PaginationLinks;
   meta: AdminPaymentsListMeta;
 }
+
+export type AdminTopUpReconciliationReason =
+  | 'reconciliation_required'
+  | 'reconciling';
+
+export interface AdminTopUpLatestPayment {
+  id: number;
+  status: PaymentStatus | null;
+  payment_method: string | null;
+  midtrans_order_id: string;
+  paid_at: string | null;
+}
+
+export interface AdminTopUpOrderSummary extends AdminPaymentOrderSummary {
+  latest_payment: AdminTopUpLatestPayment | null;
+}
+
+export interface AdminTopUp {
+  id: number;
+  order_id: number;
+  provider: string;
+  provider_reference_id: string | null;
+  status: TopUpStatus;
+  attempt_count: number;
+  submitted_at: string | null;
+  reconciliation_required: boolean;
+  needs_reconciliation: boolean;
+  reconciliation_reason: AdminTopUpReconciliationReason | string | null;
+  order?: AdminTopUpOrderSummary | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface AdminTopUpFiltersMeta {
+  statuses: TopUpStatus[];
+  providers: string[];
+}
+
+export interface AdminTopUpsQueryParams {
+  q?: string;
+  status?: TopUpStatus;
+  provider?: string;
+  reconciliation_required?: boolean;
+  from?: string;
+  to?: string;
+  page?: number;
+  per_page?: number;
+}
+
+export interface AdminTopUpsListMeta extends PaginationMeta {
+  filters: AdminTopUpFiltersMeta;
+}
+
+export interface AdminTopUpsApiResponse {
+  data: AdminTopUp[];
+  links: PaginationLinks;
+  meta: AdminTopUpsListMeta;
+}

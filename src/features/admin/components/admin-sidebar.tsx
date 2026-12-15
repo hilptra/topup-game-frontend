@@ -37,7 +37,7 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
   { key: 'payments', label: 'Payments', href: '/admin/payments', icon: CreditCard },
   { key: 'top-ups', label: 'Top-Up Transactions', href: '/admin/top-ups', icon: Activity },
   { key: 'users', label: 'Users', href: '/admin/users', icon: Users },
-  { key: 'audit-logs', label: 'Audit Logs', icon: ScrollText, comingSoon: true },
+  { key: 'audit-logs', label: 'Audit Logs', href: '/admin/audit-logs', icon: ScrollText },
 ];
 
 interface AdminSidebarProps {

@@ -769,3 +769,62 @@ export interface AdminUsersApiResponse {
   links: PaginationLinks;
   meta: AdminUsersListMeta;
 }
+
+export interface AdminAuditLogActor {
+  id: number;
+  name: string;
+  email: string;
+}
+
+export interface AdminAuditLogMetadata {
+  changed_fields?: string[];
+  before?: Record<string, unknown>;
+  after?: Record<string, unknown>;
+  taxonomy?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+export interface AdminAuditLog {
+  id: number;
+  action: string;
+  description: string | null;
+  target_type: string | null;
+  target_id: number | null;
+  admin_user?: AdminAuditLogActor | null;
+  ip_address: string | null;
+  metadata: AdminAuditLogMetadata | null;
+  created_at: string | null;
+}
+
+export interface AdminAuditLogFilterAdmin {
+  id: number;
+  name: string;
+  email: string;
+}
+
+export interface AdminAuditLogFiltersMeta {
+  actions: string[];
+  target_types: string[];
+  admins: AdminAuditLogFilterAdmin[];
+}
+
+export interface AdminAuditLogsQueryParams {
+  q?: string;
+  action?: string;
+  admin_user_id?: number;
+  target_type?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  per_page?: number;
+}
+
+export interface AdminAuditLogsListMeta extends PaginationMeta {
+  filters: AdminAuditLogFiltersMeta;
+}
+
+export interface AdminAuditLogsApiResponse {
+  data: AdminAuditLog[];
+  links: PaginationLinks;
+  meta: AdminAuditLogsListMeta;
+}

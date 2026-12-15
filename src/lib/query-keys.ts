@@ -4,6 +4,7 @@ import {
   normalizeFilterText,
 } from '@/features/catalog/utils/catalog-filters';
 import type {
+  AdminAuditLogsQueryParams,
   AdminDashboardQueryParams,
   AdminGamesQueryParams,
   AdminOrdersQueryParams,
@@ -232,6 +233,24 @@ export const queryKeys = {
         },
       ] as const,
     userDetail: (id: number) => ['admin', 'users', 'detail', id] as const,
+    auditLogsRoot: () => ['admin', 'audit-logs'] as const,
+    auditLogsListRoot: () => ['admin', 'audit-logs', 'list'] as const,
+    auditLogs: (params?: AdminAuditLogsQueryParams) =>
+      [
+        'admin',
+        'audit-logs',
+        'list',
+        {
+          q: normalizeFilterText(params?.q) ?? null,
+          action: normalizeFilterText(params?.action) ?? null,
+          admin_user_id: normalizePositiveInt(params?.admin_user_id),
+          target_type: normalizeFilterText(params?.target_type) ?? null,
+          from: normalizeFilterText(params?.from) ?? null,
+          to: normalizeFilterText(params?.to) ?? null,
+          page: normalizePositiveInt(params?.page) ?? 1,
+          per_page: normalizePositiveInt(params?.per_page) ?? 15,
+        },
+      ] as const,
   },
 } as const;
 

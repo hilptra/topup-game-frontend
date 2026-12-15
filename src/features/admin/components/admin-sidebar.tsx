@@ -36,7 +36,7 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
   { key: 'orders', label: 'Orders', href: '/admin/orders', icon: Receipt },
   { key: 'payments', label: 'Payments', href: '/admin/payments', icon: CreditCard },
   { key: 'top-ups', label: 'Top-Up Transactions', href: '/admin/top-ups', icon: Activity },
-  { key: 'users', label: 'Users', icon: Users, comingSoon: true },
+  { key: 'users', label: 'Users', href: '/admin/users', icon: Users },
   { key: 'audit-logs', label: 'Audit Logs', icon: ScrollText, comingSoon: true },
 ];
 

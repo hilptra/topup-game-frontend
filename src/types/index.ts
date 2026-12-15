@@ -730,3 +730,42 @@ export interface AdminTopUpsApiResponse {
   links: PaginationLinks;
   meta: AdminTopUpsListMeta;
 }
+
+export interface AdminUser {
+  id: number;
+  name: string;
+  email: string;
+  role: UserRole;
+  is_verified: boolean;
+  email_verified_at: string | null;
+  orders_count: number;
+  paid_orders_count: number;
+  completed_orders_count: number;
+  total_spending: string;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface AdminUserFiltersMeta {
+  roles: UserRole[];
+}
+
+export interface AdminUsersQueryParams {
+  q?: string;
+  role?: UserRole;
+  verified?: boolean;
+  from?: string;
+  to?: string;
+  page?: number;
+  per_page?: number;
+}
+
+export interface AdminUsersListMeta extends PaginationMeta {
+  filters: AdminUserFiltersMeta;
+}
+
+export interface AdminUsersApiResponse {
+  data: AdminUser[];
+  links: PaginationLinks;
+  meta: AdminUsersListMeta;
+}

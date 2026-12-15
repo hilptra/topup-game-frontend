@@ -10,6 +10,7 @@ import type {
   AdminPaymentsQueryParams,
   AdminProductsQueryParams,
   AdminTopUpsQueryParams,
+  AdminUsersQueryParams,
   GameDetailQueryParams,
   GamesQueryParams,
   OrdersQueryParams,
@@ -212,6 +213,25 @@ export const queryKeys = {
         },
       ] as const,
     topUpDetail: (id: number) => ['admin', 'top-ups', 'detail', id] as const,
+    usersRoot: () => ['admin', 'users'] as const,
+    usersListRoot: () => ['admin', 'users', 'list'] as const,
+    users: (params?: AdminUsersQueryParams) =>
+      [
+        'admin',
+        'users',
+        'list',
+        {
+          q: normalizeFilterText(params?.q) ?? null,
+          role: params?.role ?? null,
+          verified:
+            typeof params?.verified === 'boolean' ? params.verified : null,
+          from: normalizeFilterText(params?.from) ?? null,
+          to: normalizeFilterText(params?.to) ?? null,
+          page: normalizePositiveInt(params?.page) ?? 1,
+          per_page: normalizePositiveInt(params?.per_page) ?? 15,
+        },
+      ] as const,
+    userDetail: (id: number) => ['admin', 'users', 'detail', id] as const,
   },
 } as const;
 

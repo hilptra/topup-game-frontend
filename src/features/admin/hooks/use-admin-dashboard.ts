@@ -14,7 +14,7 @@ export function useAdminDashboardQuery(params?: AdminDashboardQueryParams) {
 
   return useQuery<AdminDashboardData>({
     queryKey: queryKeys.admin.dashboard(params),
-    queryFn: () => adminService.getDashboard(params),
+    queryFn: ({ signal }) => adminService.getDashboard(params, { signal }),
     enabled: isAdminReady,
     staleTime: 60_000,
     refetchOnWindowFocus: false,

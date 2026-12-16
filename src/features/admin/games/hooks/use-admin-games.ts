@@ -51,9 +51,9 @@ export function useAdminGamesQuery(params?: AdminGamesQueryParams) {
 
   return useQuery<AdminGamesApiResponse>({
     queryKey: queryKeys.admin.games(params),
-    queryFn: () => adminGamesService.getGames(params),
+    queryFn: ({ signal }) => adminGamesService.getGames(params, { signal }),
     enabled: isAdminReady,
-    staleTime: 30_000,
+    staleTime: 60_000,
     placeholderData: keepPreviousData,
     retry: (failureCount, error) => {
       if (
@@ -77,9 +77,9 @@ export function useAdminGameDetailQuery(
 
   return useQuery<AdminGame>({
     queryKey: queryKeys.admin.gameDetail(hasValidId ? gameId : 0),
-    queryFn: () => adminGamesService.getGame(gameId as number),
+    queryFn: ({ signal }) => adminGamesService.getGame(gameId as number, { signal }),
     enabled: isAdminReady && hasValidId && enabled,
-    staleTime: 30_000,
+    staleTime: 60_000,
     retry: (failureCount, error) => {
       if (
         isApiError(error) &&

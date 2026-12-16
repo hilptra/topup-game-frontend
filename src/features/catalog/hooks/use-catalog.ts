@@ -33,7 +33,7 @@ export function useDebouncedValue<T>(value: T, delayMs = 300): T {
 export function useGamesQuery(params?: GamesQueryParams) {
   return useQuery<GamesApiResponse>({
     queryKey: queryKeys.public.games(params),
-    queryFn: () => catalogService.getGames(params),
+    queryFn: ({ signal }) => catalogService.getGames(params, { signal }),
     placeholderData: keepPreviousData,
   });
 }
@@ -46,8 +46,10 @@ export function useGameDetailQuery(
 
   return useQuery<GameDetail>({
     queryKey: queryKeys.public.gameDetail(normalizedSlug, params),
-    queryFn: async () => {
-      const response = await catalogService.getGameBySlug(normalizedSlug, params);
+    queryFn: async ({ signal }) => {
+      const response = await catalogService.getGameBySlug(normalizedSlug, params, {
+        signal,
+      });
       return {
         ...response.data,
         platforms: Array.isArray(response.data.platforms) ? response.data.platforms : [],
@@ -65,6 +67,7 @@ export function useGameDetailQuery(
 export function useProductsQuery(params?: ProductsQueryParams) {
   return useQuery<PaginatedResponse<Product>>({
     queryKey: queryKeys.public.products(params),
-    queryFn: () => catalogService.getProducts(params),
+    queryFn: ({ signal }) => catalogService.getProducts(params, { signal }),
+    placeholderData: keepPreviousData,
   });
 }

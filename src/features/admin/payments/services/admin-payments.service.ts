@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import { normalizeFilterText } from '@/features/catalog/utils/catalog-filters';
 import api from '@/lib/axios';
 import type {
@@ -67,12 +68,14 @@ export function buildAdminPaymentsQueryParams(
 
 export const adminPaymentsService = {
   async getPayments(
-    params?: AdminPaymentsQueryParams
+    params?: AdminPaymentsQueryParams,
+    config?: AxiosRequestConfig
   ): Promise<AdminPaymentsApiResponse> {
     const queryParams = buildAdminPaymentsQueryParams(params);
     const response = await api.get<AdminPaymentsApiResponse>(
       '/admin/payments',
       {
+        ...config,
         params: Object.keys(queryParams).length > 0 ? queryParams : undefined,
       }
     );
@@ -80,9 +83,13 @@ export const adminPaymentsService = {
     return response.data;
   },
 
-  async getPayment(id: number): Promise<AdminPayment> {
+  async getPayment(
+    id: number,
+    config?: AxiosRequestConfig
+  ): Promise<AdminPayment> {
     const response = await api.get<ApiResponse<AdminPayment>>(
-      `/admin/payments/${id}`
+      `/admin/payments/${id}`,
+      config
     );
     return response.data.data;
   },

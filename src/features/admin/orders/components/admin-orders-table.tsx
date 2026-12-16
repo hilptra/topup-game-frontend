@@ -3,6 +3,7 @@
 import { AlertTriangle, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { usePrefetchAdminOrderDetail } from '@/features/admin/orders/hooks/use-admin-orders';
 import {
   formatOrderDateTime,
   formatOrderPrice,
@@ -23,6 +24,7 @@ export function AdminOrdersTable({
   onSelectOrder,
   onPageChange,
 }: AdminOrdersTableProps) {
+  const prefetchOrderDetail = usePrefetchAdminOrderDetail();
   const currentPage = meta?.current_page ?? 1;
   const lastPage = meta?.last_page ?? 1;
   const total = meta?.total ?? orders.length;
@@ -128,6 +130,8 @@ export function AdminOrdersTable({
                         type="button"
                         variant="outline"
                         size="xs"
+                        onMouseEnter={() => prefetchOrderDetail(order.id)}
+                        onFocus={() => prefetchOrderDetail(order.id)}
                         onClick={() => onSelectOrder(order)}
                         aria-label={`Lihat detail ${order.order_number}`}
                       >

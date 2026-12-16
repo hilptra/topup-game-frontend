@@ -1,6 +1,6 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAdminReady } from '@/features/admin/games/hooks/use-admin-games';
 import { adminTopUpsService } from '@/features/admin/top-ups/services/admin-top-ups.service';
 import { isApiError } from '@/lib/axios';
@@ -16,7 +16,7 @@ export function useAdminTopUpsQuery(params?: AdminTopUpsQueryParams) {
 
   return useQuery<AdminTopUpsApiResponse>({
     queryKey: queryKeys.admin.topUps(params),
-    queryFn: () => adminTopUpsService.getTopUps(params),
+    queryFn: ({ signal }) => adminTopUpsService.getTopUps(params, { signal }),
     enabled: isAdminReady,
     staleTime: 30_000,
     placeholderData: keepPreviousData,
@@ -45,7 +45,8 @@ export function useAdminTopUpDetailQuery(
 
   return useQuery<AdminTopUp>({
     queryKey: queryKeys.admin.topUpDetail(hasValidId ? topUpId : 0),
-    queryFn: () => adminTopUpsService.getTopUp(topUpId as number),
+    queryFn: ({ signal }) =>
+      adminTopUpsService.getTopUp(topUpId as number, { signal }),
     enabled: isAdminReady && hasValidId && enabled,
     staleTime: 30_000,
     retry: (failureCount, error) => {
@@ -62,4 +63,19 @@ export function useAdminTopUpDetailQuery(
       return failureCount < 1;
     },
   });
+}
+
+export function usePrefetchAdminTopUpDetail() {
+  const queryClient = useQueryClient();
+  const isAdminReady = useAdminReady();
+
+  return (topUpId: number) => {
+    if (!isAdminReady || topUpId <= 0) return;
+
+    void queryClient.prefetchQuery({
+      queryKey: queryKeys.admin.topUpDetail(topUpId),
+      queryFn: ({ signal }) => adminTopUpsService.getTopUp(topUpId, { signal }),
+      staleTime: 30_000,
+    });
+  };
 }

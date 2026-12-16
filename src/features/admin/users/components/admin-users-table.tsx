@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { usePrefetchAdminUserDetail } from '@/features/admin/users/hooks/use-admin-users';
 import {
   formatUserDateTime,
   getUserRoleMeta,
@@ -24,6 +25,7 @@ export function AdminUsersTable({
   onSelectUser,
   onPageChange,
 }: AdminUsersTableProps) {
+  const prefetchUserDetail = usePrefetchAdminUserDetail();
   const currentPage = meta?.current_page ?? 1;
   const lastPage = meta?.last_page ?? 1;
   const total = meta?.total ?? users.length;
@@ -94,6 +96,8 @@ export function AdminUsersTable({
                         type="button"
                         variant="outline"
                         size="xs"
+                        onMouseEnter={() => prefetchUserDetail(user.id)}
+                        onFocus={() => prefetchUserDetail(user.id)}
                         onClick={() => onSelectUser(user)}
                         aria-label={`Lihat detail user ${user.name}`}
                       >

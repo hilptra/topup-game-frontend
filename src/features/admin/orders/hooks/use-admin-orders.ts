@@ -1,6 +1,6 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAdminReady } from '@/features/admin/games/hooks/use-admin-games';
 import { adminOrdersService } from '@/features/admin/orders/services/admin-orders.service';
 import { isApiError } from '@/lib/axios';
@@ -16,7 +16,7 @@ export function useAdminOrdersQuery(params?: AdminOrdersQueryParams) {
 
   return useQuery<AdminOrdersApiResponse>({
     queryKey: queryKeys.admin.orders(params),
-    queryFn: () => adminOrdersService.getOrders(params),
+    queryFn: ({ signal }) => adminOrdersService.getOrders(params, { signal }),
     enabled: isAdminReady,
     staleTime: 30_000,
     placeholderData: keepPreviousData,
@@ -45,7 +45,8 @@ export function useAdminOrderDetailQuery(
 
   return useQuery<AdminOrder>({
     queryKey: queryKeys.admin.orderDetail(hasValidId ? orderId : 0),
-    queryFn: () => adminOrdersService.getOrder(orderId as number),
+    queryFn: ({ signal }) =>
+      adminOrdersService.getOrder(orderId as number, { signal }),
     enabled: isAdminReady && hasValidId && enabled,
     staleTime: 30_000,
     retry: (failureCount, error) => {
@@ -62,4 +63,19 @@ export function useAdminOrderDetailQuery(
       return failureCount < 1;
     },
   });
+}
+
+export function usePrefetchAdminOrderDetail() {
+  const queryClient = useQueryClient();
+  const isAdminReady = useAdminReady();
+
+  return (orderId: number) => {
+    if (!isAdminReady || orderId <= 0) return;
+
+    void queryClient.prefetchQuery({
+      queryKey: queryKeys.admin.orderDetail(orderId),
+      queryFn: ({ signal }) => adminOrdersService.getOrder(orderId, { signal }),
+      staleTime: 30_000,
+    });
+  };
 }

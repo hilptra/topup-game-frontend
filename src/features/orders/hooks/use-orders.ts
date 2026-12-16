@@ -49,7 +49,7 @@ export function useCreateOrderMutation() {
 export function useOrdersQuery(params?: OrdersQueryParams) {
   return useQuery<PaginatedResponse<Order>>({
     queryKey: queryKeys.private.ordersList(params),
-    queryFn: () => orderService.getOrders(params),
+    queryFn: ({ signal }) => orderService.getOrders(params, { signal }),
     placeholderData: keepPreviousData,
   });
 }
@@ -103,7 +103,8 @@ export function useOrderDetailWithPolling(
     queryKey: isValidOrderId
       ? queryKeys.private.orderDetail(orderId)
       : queryKeys.private.invalidOrderDetail(),
-    queryFn: () => orderService.getOrderById(orderId as number),
+    queryFn: ({ signal }) =>
+      orderService.getOrderById(orderId as number, { signal }),
     enabled: isValidOrderId,
     refetchInterval: (q) => {
       const candidateOrder = q.state.data;

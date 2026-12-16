@@ -47,9 +47,9 @@ export function useAdminProductsQuery(params?: AdminProductsQueryParams) {
 
   return useQuery<AdminProductsApiResponse>({
     queryKey: queryKeys.admin.products(params),
-    queryFn: () => adminProductsService.getProducts(params),
+    queryFn: ({ signal }) => adminProductsService.getProducts(params, { signal }),
     enabled: isAdminReady,
-    staleTime: 30_000,
+    staleTime: 60_000,
     placeholderData: keepPreviousData,
     retry: (failureCount, error) => {
       if (
@@ -76,9 +76,10 @@ export function useAdminProductDetailQuery(
 
   return useQuery<AdminProduct>({
     queryKey: queryKeys.admin.productDetail(hasValidId ? productId : 0),
-    queryFn: () => adminProductsService.getProduct(productId as number),
+    queryFn: ({ signal }) =>
+      adminProductsService.getProduct(productId as number, { signal }),
     enabled: isAdminReady && hasValidId && enabled,
-    staleTime: 30_000,
+    staleTime: 60_000,
     retry: (failureCount, error) => {
       if (
         isApiError(error) &&

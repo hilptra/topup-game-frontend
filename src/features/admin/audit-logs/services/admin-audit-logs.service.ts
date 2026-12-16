@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import api from '@/lib/axios';
 import type {
   AdminAuditLogsApiResponse,
@@ -43,10 +44,12 @@ export function buildAdminAuditLogsQueryParams(
 export const adminAuditLogsService = {
   async getAuditLogs(
     params?: AdminAuditLogsQueryParams,
+    config?: AxiosRequestConfig,
   ): Promise<AdminAuditLogsApiResponse> {
     const response = await api.get<AdminAuditLogsApiResponse>(
       '/admin/audit-logs',
       {
+        ...config,
         params: buildAdminAuditLogsQueryParams(params),
       },
     );

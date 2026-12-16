@@ -15,9 +15,9 @@ export function useAdminAuditLogsQuery(params?: AdminAuditLogsQueryParams) {
 
   return useQuery<AdminAuditLogsApiResponse>({
     queryKey: queryKeys.admin.auditLogs(params),
-    queryFn: () => adminAuditLogsService.getAuditLogs(params),
+    queryFn: ({ signal }) => adminAuditLogsService.getAuditLogs(params, { signal }),
     enabled: isAdminReady,
-    staleTime: 30_000,
+    staleTime: 60_000,
     placeholderData: keepPreviousData,
     retry: (failureCount, error) => {
       if (

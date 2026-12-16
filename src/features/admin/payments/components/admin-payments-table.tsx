@@ -3,6 +3,7 @@
 import { AlertTriangle, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { usePrefetchAdminPaymentDetail } from '@/features/admin/payments/hooks/use-admin-payments';
 import {
   formatPaymentAmount,
   formatPaymentDateTime,
@@ -24,6 +25,7 @@ export function AdminPaymentsTable({
   onSelectPayment,
   onPageChange,
 }: AdminPaymentsTableProps) {
+  const prefetchPaymentDetail = usePrefetchAdminPaymentDetail();
   const currentPage = meta?.current_page ?? 1;
   const lastPage = meta?.last_page ?? 1;
   const total = meta?.total ?? payments.length;
@@ -122,6 +124,8 @@ export function AdminPaymentsTable({
                         type="button"
                         variant="outline"
                         size="xs"
+                        onMouseEnter={() => prefetchPaymentDetail(payment.id)}
+                        onFocus={() => prefetchPaymentDetail(payment.id)}
                         onClick={() => onSelectPayment(payment)}
                         aria-label={`Lihat detail payment #${payment.id}`}
                       >

@@ -233,6 +233,13 @@ function normalizeAxiosError(error: AxiosError<Partial<ApiErrorResponse>>): ApiE
 api.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
+    if (
+      axios.isCancel(error) ||
+      (error instanceof Error && error.name === 'AbortError')
+    ) {
+      return Promise.reject(error);
+    }
+
     if (isApiError(error)) {
       return Promise.reject(error);
     }

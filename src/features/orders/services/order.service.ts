@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import api, { ApiError } from '@/lib/axios';
 import type {
   AccountValidationResult,
@@ -106,7 +107,10 @@ export const orderService = {
     return response.data;
   },
 
-  async getOrderById(orderId: number): Promise<Order> {
+  async getOrderById(
+    orderId: number,
+    config?: AxiosRequestConfig
+  ): Promise<Order> {
     if (!Number.isInteger(orderId) || orderId <= 0) {
       throw new ApiError({
         code: 'VALIDATION_ERROR',
@@ -115,15 +119,20 @@ export const orderService = {
     }
 
     const response = await api.get<ApiResponse<Order>>(
-      `/orders/${encodeURIComponent(String(orderId))}`
+      `/orders/${encodeURIComponent(String(orderId))}`,
+      config
     );
 
     return response.data.data;
   },
 
-  async getOrders(params?: OrdersQueryParams): Promise<PaginatedResponse<Order>> {
+  async getOrders(
+    params?: OrdersQueryParams,
+    config?: AxiosRequestConfig
+  ): Promise<PaginatedResponse<Order>> {
     const queryParams = buildOrdersQueryParams(params);
     const response = await api.get<PaginatedResponse<Order>>('/orders', {
+      ...config,
       params: Object.keys(queryParams).length > 0 ? queryParams : undefined,
     });
 

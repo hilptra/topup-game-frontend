@@ -3,6 +3,7 @@
 import { AlertTriangle, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { usePrefetchAdminTopUpDetail } from '@/features/admin/top-ups/hooks/use-admin-top-ups';
 import {
   formatProviderLabel,
   formatTopUpDateTime,
@@ -23,6 +24,7 @@ export function AdminTopUpsTable({
   onSelectTopUp,
   onPageChange,
 }: AdminTopUpsTableProps) {
+  const prefetchTopUpDetail = usePrefetchAdminTopUpDetail();
   const currentPage = meta?.current_page ?? 1;
   const lastPage = meta?.last_page ?? 1;
   const total = meta?.total ?? topUps.length;
@@ -120,6 +122,8 @@ export function AdminTopUpsTable({
                         type="button"
                         variant="outline"
                         size="xs"
+                        onMouseEnter={() => prefetchTopUpDetail(tx.id)}
+                        onFocus={() => prefetchTopUpDetail(tx.id)}
                         onClick={() => onSelectTopUp(tx)}
                         aria-label={`Lihat detail top-up #${tx.id}`}
                       >

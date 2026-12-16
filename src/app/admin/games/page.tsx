@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   AlertCircle,
   Gamepad2,
@@ -18,7 +19,13 @@ import {
   DeactivateGameDialog,
   DeleteGameDialog,
 } from '@/features/admin/games/components/admin-game-confirm-dialogs';
-import { AdminGameFormModal } from '@/features/admin/games/components/admin-game-form-modal';
+const AdminGameFormModal = dynamic(
+  () =>
+    import('@/features/admin/games/components/admin-game-form-modal').then(
+      (mod) => mod.AdminGameFormModal
+    ),
+  { ssr: false }
+);
 import {
   AdminGamesFilters,
   type AdminGameStatusFilter,

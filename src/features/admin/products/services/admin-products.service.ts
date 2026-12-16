@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import {
   isProductSortOption,
   isProductType,
@@ -71,19 +72,25 @@ export function buildAdminProductsQueryParams(
 
 export const adminProductsService = {
   async getProducts(
-    params?: AdminProductsQueryParams
+    params?: AdminProductsQueryParams,
+    config?: AxiosRequestConfig
   ): Promise<AdminProductsApiResponse> {
     const queryParams = buildAdminProductsQueryParams(params);
     const response = await api.get<AdminProductsApiResponse>('/admin/products', {
+      ...config,
       params: Object.keys(queryParams).length > 0 ? queryParams : undefined,
     });
 
     return response.data;
   },
 
-  async getProduct(id: number): Promise<AdminProduct> {
+  async getProduct(
+    id: number,
+    config?: AxiosRequestConfig
+  ): Promise<AdminProduct> {
     const response = await api.get<ApiResponse<AdminProduct>>(
-      `/admin/products/${id}`
+      `/admin/products/${id}`,
+      config
     );
     return response.data.data;
   },

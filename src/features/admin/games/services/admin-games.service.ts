@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import { normalizeFilterText } from '@/features/catalog/utils/catalog-filters';
 import api from '@/lib/axios';
 import type {
@@ -63,18 +64,23 @@ export function buildAdminGamesQueryParams(
 
 export const adminGamesService = {
   async getGames(
-    params?: AdminGamesQueryParams
+    params?: AdminGamesQueryParams,
+    config?: AxiosRequestConfig
   ): Promise<AdminGamesApiResponse> {
     const queryParams = buildAdminGamesQueryParams(params);
     const response = await api.get<AdminGamesApiResponse>('/admin/games', {
+      ...config,
       params: Object.keys(queryParams).length > 0 ? queryParams : undefined,
     });
 
     return response.data;
   },
 
-  async getGame(id: number): Promise<AdminGame> {
-    const response = await api.get<ApiResponse<AdminGame>>(`/admin/games/${id}`);
+  async getGame(id: number, config?: AxiosRequestConfig): Promise<AdminGame> {
+    const response = await api.get<ApiResponse<AdminGame>>(
+      `/admin/games/${id}`,
+      config
+    );
     return response.data.data;
   },
 

@@ -1,14 +1,33 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
+import { Skeleton } from '@/components/ui/skeleton';
 import { StatePanel } from '@/components/ui/state-panel';
-import { DashboardCharts } from '@/features/admin/components/dashboard-charts';
 import { DashboardFilters } from '@/features/admin/components/dashboard-filters';
 import { DashboardKpiCards } from '@/features/admin/components/dashboard-kpi-cards';
 import { DashboardWidgets } from '@/features/admin/components/dashboard-widgets';
+
+const DashboardCharts = dynamic(
+  () =>
+    import('@/features/admin/components/dashboard-charts').then(
+      (mod) => mod.DashboardCharts
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Skeleton className="h-80 w-full rounded-2xl" />
+        <Skeleton className="h-80 w-full rounded-2xl" />
+        <Skeleton className="h-80 w-full rounded-2xl" />
+        <Skeleton className="h-80 w-full rounded-2xl" />
+      </div>
+    ),
+  }
+);
 import { useAdminDashboardQuery } from '@/features/admin/hooks/use-admin-dashboard';
 import { buildPresetRange } from '@/features/admin/utils/admin-dashboard';
 import { getApiErrorMessage, isApiError } from '@/lib/axios';

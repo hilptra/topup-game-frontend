@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import {
   isProductType,
   normalizeFilterText,
@@ -105,9 +106,13 @@ export function buildProductQueryParams(
 }
 
 export const catalogService = {
-  async getGames(params?: GamesQueryParams): Promise<GamesApiResponse> {
+  async getGames(
+    params?: GamesQueryParams,
+    config?: AxiosRequestConfig
+  ): Promise<GamesApiResponse> {
     const queryParams = buildGamesQueryParams(params);
     const response = await api.get<GamesApiResponse>('/games', {
+      ...config,
       params: Object.keys(queryParams).length > 0 ? queryParams : undefined,
     });
     return response.data;
@@ -115,7 +120,8 @@ export const catalogService = {
 
   async getGameBySlug(
     slug: string,
-    params?: GameDetailQueryParams
+    params?: GameDetailQueryParams,
+    config?: AxiosRequestConfig
   ): Promise<ApiResponse<GameDetail>> {
     const normalizedSlug = slug.trim();
     if (!normalizedSlug) {
@@ -129,15 +135,20 @@ export const catalogService = {
     const response = await api.get<ApiResponse<GameDetail>>(
       `/games/${encodeURIComponent(normalizedSlug)}`,
       {
+        ...config,
         params: Object.keys(queryParams).length > 0 ? queryParams : undefined,
       }
     );
     return response.data;
   },
 
-  async getProducts(params?: ProductsQueryParams): Promise<PaginatedResponse<Product>> {
+  async getProducts(
+    params?: ProductsQueryParams,
+    config?: AxiosRequestConfig
+  ): Promise<PaginatedResponse<Product>> {
     const queryParams = buildProductQueryParams(params);
     const response = await api.get<PaginatedResponse<Product>>('/products', {
+      ...config,
       params: Object.keys(queryParams).length > 0 ? queryParams : undefined,
     });
     return response.data;

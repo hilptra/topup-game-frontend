@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import { normalizeFilterText } from '@/features/catalog/utils/catalog-filters';
 import api from '@/lib/axios';
 import type {
@@ -67,19 +68,25 @@ export function buildAdminTopUpsQueryParams(
 
 export const adminTopUpsService = {
   async getTopUps(
-    params?: AdminTopUpsQueryParams
+    params?: AdminTopUpsQueryParams,
+    config?: AxiosRequestConfig
   ): Promise<AdminTopUpsApiResponse> {
     const queryParams = buildAdminTopUpsQueryParams(params);
     const response = await api.get<AdminTopUpsApiResponse>('/admin/top-ups', {
+      ...config,
       params: Object.keys(queryParams).length > 0 ? queryParams : undefined,
     });
 
     return response.data;
   },
 
-  async getTopUp(id: number): Promise<AdminTopUp> {
+  async getTopUp(
+    id: number,
+    config?: AxiosRequestConfig
+  ): Promise<AdminTopUp> {
     const response = await api.get<ApiResponse<AdminTopUp>>(
-      `/admin/top-ups/${id}`
+      `/admin/top-ups/${id}`,
+      config
     );
     return response.data.data;
   },

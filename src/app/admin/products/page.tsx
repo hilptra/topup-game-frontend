@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   AlertCircle,
   Package,
@@ -18,7 +19,13 @@ import {
   DeleteProductDialog,
   ProductStatusDialog,
 } from '@/features/admin/products/components/admin-product-confirm-dialogs';
-import { AdminProductFormModal } from '@/features/admin/products/components/admin-product-form-modal';
+const AdminProductFormModal = dynamic(
+  () =>
+    import(
+      '@/features/admin/products/components/admin-product-form-modal'
+    ).then((mod) => mod.AdminProductFormModal),
+  { ssr: false }
+);
 import {
   AdminProductsFilters,
   type AdminProductStatusFilter,

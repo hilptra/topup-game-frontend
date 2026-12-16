@@ -57,7 +57,7 @@ export function AdminOrdersTable({
                 return (
                   <tr
                     key={order.id}
-                    className="transition-colors hover:bg-white/[0.02]"
+                    className="transition-colors hover:bg-white/2"
                   >
                     <td className="px-4 py-3.5">
                       <p className="font-mono text-xs font-semibold text-foreground">

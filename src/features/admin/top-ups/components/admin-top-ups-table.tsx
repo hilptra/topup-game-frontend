@@ -92,7 +92,7 @@ export function AdminTopUpsTable({
                       </p>
                     </td>
                     <td className="px-4 py-3.5">
-                      <Badge variant={statusMeta.badgeVariant}>
+                      <Badge size="status" variant={statusMeta.badgeVariant}>
                         {statusLabel}
                       </Badge>
                     </td>
@@ -101,7 +101,7 @@ export function AdminTopUpsTable({
                     </td>
                     <td className="px-4 py-3.5">
                       {reconciliationMeta ? (
-                        <Badge variant="warning">
+                        <Badge size="status" variant="warning">
                           <AlertTriangle
                             className="h-3 w-3 shrink-0"
                             aria-hidden="true"
@@ -109,7 +109,7 @@ export function AdminTopUpsTable({
                           <span>{reconciliationMeta.label}</span>
                         </Badge>
                       ) : (
-                        <Badge variant="neutral">Normal</Badge>
+                        <Badge size="status" variant="neutral">Normal</Badge>
                       )}
                     </td>
                     <td className="px-4 py-3.5 text-xs text-muted-foreground">

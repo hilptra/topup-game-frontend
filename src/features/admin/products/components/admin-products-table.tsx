@@ -107,7 +107,7 @@ export function AdminProductsTable({
                       </div>
                     </td>
                     <td className="px-4 py-3.5">
-                      <Badge variant="primary">{typeLabel}</Badge>
+                      <Badge size="status" variant="primary">{typeLabel}</Badge>
                     </td>
                     <td className="px-4 py-3.5 font-semibold text-cyan-300">
                       {formatIdrPrice(product.price)}
@@ -117,6 +117,7 @@ export function AdminProductsTable({
                     </td>
                     <td className="px-4 py-3.5">
                       <Badge
+                        size="status"
                         variant={product.is_active ? 'success' : 'neutral'}
                       >
                         {product.is_active ? 'Aktif' : 'Nonaktif'}

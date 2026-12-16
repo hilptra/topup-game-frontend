@@ -62,7 +62,7 @@ export function AdminAuditLogsTable({
                       #{log.id}
                     </td>
                     <td className="px-4 py-3.5">
-                      <Badge variant={actionMeta.badgeVariant}>
+                      <Badge size="status" variant={actionMeta.badgeVariant}>
                         {actionMeta.label}
                       </Badge>
                     </td>

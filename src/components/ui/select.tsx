@@ -48,16 +48,16 @@ export function SelectField({
         id={id}
         aria-labelledby={labelId}
         className={cn(
-          'group flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-border-strong/85 bg-background/85 px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:border-indigo-400/60 focus-visible:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/25 data-popup-open:border-indigo-400 data-popup-open:ring-2 data-popup-open:ring-indigo-500/25 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-11 sm:px-3.5 sm:text-sm',
+          'group relative flex min-h-10 w-full cursor-pointer items-center rounded-lg border border-border-strong/85 bg-background/85 py-2 pl-3 pr-9 text-left text-xs font-medium text-foreground transition-colors hover:border-indigo-400/60 focus-visible:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/25 data-popup-open:border-indigo-400 data-popup-open:ring-2 data-popup-open:ring-indigo-500/25 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-11 sm:pl-3.5 sm:pr-10 sm:text-sm',
           className
         )}
       >
         <Select.Value>
           {() => (
-            <span className="min-w-0 truncate">{selectedLabel}</span>
+            <span className="block min-w-0 flex-1 truncate">{selectedLabel}</span>
           )}
         </Select.Value>
-        <Select.Icon className="shrink-0 text-muted-foreground transition-transform duration-150 group-data-popup-open:rotate-180 group-data-popup-open:text-cyan-400">
+        <Select.Icon className="pointer-events-none absolute right-3 top-1/2 inline-flex -translate-y-1/2 items-center justify-center text-muted-foreground transition-transform duration-150 group-data-popup-open:rotate-180 group-data-popup-open:text-cyan-400 sm:right-3.5">
           <ChevronDown className="h-4 w-4" aria-hidden="true" />
         </Select.Icon>
       </Select.Trigger>

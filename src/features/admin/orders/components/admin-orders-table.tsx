@@ -85,13 +85,13 @@ export function AdminOrdersTable({
                       {formatOrderPrice(order.price_snapshot)}
                     </td>
                     <td className="px-4 py-3.5">
-                      <Badge variant={orderMeta.badgeVariant}>
+                      <Badge size="status" variant={orderMeta.badgeVariant}>
                         {orderMeta.label}
                       </Badge>
                     </td>
                     <td className="px-4 py-3.5">
                       {paymentMeta ? (
-                        <Badge variant={paymentMeta.badgeVariant}>
+                        <Badge size="status" variant={paymentMeta.badgeVariant}>
                           {paymentMeta.label}
                         </Badge>
                       ) : (
@@ -100,7 +100,7 @@ export function AdminOrdersTable({
                     </td>
                     <td className="px-4 py-3.5">
                       {topUpMeta ? (
-                        <Badge variant={topUpMeta.badgeVariant}>
+                        <Badge size="status" variant={topUpMeta.badgeVariant}>
                           {topUpMeta.label}
                         </Badge>
                       ) : (
@@ -109,15 +109,15 @@ export function AdminOrdersTable({
                     </td>
                     <td className="px-4 py-3.5">
                       {order.needs_reconciliation ? (
-                        <Badge variant="warning">
+                        <Badge size="status" variant="warning">
                           <AlertTriangle
-                            className="h-3 w-3"
+                            className="h-3 w-3 shrink-0"
                             aria-hidden="true"
                           />
                           <span>Perlu Tinjauan</span>
                         </Badge>
                       ) : (
-                        <Badge variant="neutral">Normal</Badge>
+                        <Badge size="status" variant="neutral">Normal</Badge>
                       )}
                     </td>
                     <td className="px-4 py-3.5 text-xs text-muted-foreground">

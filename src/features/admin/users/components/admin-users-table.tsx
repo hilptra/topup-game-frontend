@@ -68,12 +68,12 @@ export function AdminUsersTable({
                       {user.email}
                     </td>
                     <td className="px-4 py-3.5">
-                      <Badge variant={roleMeta.badgeVariant}>
+                      <Badge size="status" variant={roleMeta.badgeVariant}>
                         {roleMeta.label}
                       </Badge>
                     </td>
                     <td className="px-4 py-3.5">
-                      <Badge variant={verifyMeta.badgeVariant}>
+                      <Badge size="status" variant={verifyMeta.badgeVariant}>
                         {verifyMeta.label}
                       </Badge>
                     </td>

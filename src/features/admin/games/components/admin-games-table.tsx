@@ -120,7 +120,7 @@ export function AdminGamesTable({
                       </div>
                     </td>
                     <td className="px-4 py-3.5">
-                      <Badge variant={game.is_active ? 'success' : 'neutral'}>
+                      <Badge size="status" variant={game.is_active ? 'success' : 'neutral'}>
                         {game.is_active ? 'Aktif' : 'Nonaktif'}
                       </Badge>
                     </td>

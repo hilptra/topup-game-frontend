@@ -41,7 +41,7 @@ export function extractFormError<T extends FieldValues>(
   return getApiErrorMessage(error, fallback);
 }
 
-const AUTH_ROUTES = new Set(['/login', '/register', '/forgot-password', '/reset-password']);
+const AUTH_ROUTES = new Set(['/login', '/register', '/forgot-password', '/reset-password', '/verify-email']);
 const SAFE_ORIGIN = 'https://app.local';
 const CONTROL_CHARS_REGEX = /[\u0000-\u001f\u007f]/;
 const ENCODED_SEPARATOR_REGEX = /%(2f|5c)/i;

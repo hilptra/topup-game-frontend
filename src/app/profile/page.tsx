@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -36,11 +36,16 @@ import {
   type ChangePasswordInput,
   type UpdateProfileInput,
 } from '@/features/auth/validations/auth.schema';
-import { getApiErrorMessage } from '@/lib/axios';
+import {
+  clearJustRegisteredEmail,
+  resolveResendCooldownSeconds,
+} from '@/features/auth/utils/email-verification';
+import { getApiErrorMessage, isApiError } from '@/lib/axios';
 import { extractFormError } from '@/lib/form-errors';
+import { notifyProfileSync } from '@/lib/token-storage';
 
 function ProfileContent() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { isLoggingOut, handleLogout } = useLogoutAction();
   const updateProfileMutation = useUpdateProfile();
   const changePasswordMutation = useChangePassword();
@@ -52,6 +57,8 @@ function ProfileContent() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const isResendingRef = useRef(false);
 
   const profileForm = useForm<UpdateProfileInput>({
     resolver: zodResolver(updateProfileSchema),
@@ -74,17 +81,46 @@ function ProfileContent() {
     }
   }, [user, profileForm]);
 
+  useEffect(() => {
+    if (cooldownSeconds <= 0) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [cooldownSeconds]);
+
   const handleProfileSubmit = async (data: UpdateProfileInput) => {
     if (updateProfileMutation.isPending) {
       return;
     }
+
+    const emailChanged =
+      Boolean(user?.email) &&
+      data.email.trim().toLowerCase() !== (user?.email ?? '').trim().toLowerCase();
 
     setProfileMessage(null);
     setProfileError(null);
 
     try {
       const response = await updateProfileMutation.mutateAsync(data);
-      setProfileMessage(response.message ?? 'Profil berhasil diperbarui.');
+      notifyProfileSync();
+      if (emailChanged) {
+        clearJustRegisteredEmail();
+        setCooldownSeconds(0);
+        setVerifyMessage(null);
+        setVerifyError(null);
+        setProfileMessage(
+          'Profil berhasil diperbarui. Alamat email baru Anda perlu diverifikasi ulang — tautan verifikasi baru telah diproses ke antrean email.'
+        );
+      } else {
+        setProfileMessage(response.message ?? 'Profil berhasil diperbarui.');
+      }
     } catch (err: unknown) {
       setProfileError(
         extractFormError(
@@ -122,20 +158,51 @@ function ProfileContent() {
   };
 
   const handleResendVerification = async () => {
-    if (resendVerificationMutation.isPending) {
+    if (
+      isResendingRef.current ||
+      resendVerificationMutation.isPending ||
+      cooldownSeconds > 0
+    ) {
       return;
     }
 
+    isResendingRef.current = true;
     setVerifyMessage(null);
     setVerifyError(null);
 
     try {
       const response = await resendVerificationMutation.mutateAsync();
-      setVerifyMessage(response.message ?? 'Link verifikasi berhasil dikirim ulang.');
-    } catch (err: unknown) {
-      setVerifyError(
-        getApiErrorMessage(err, 'Gagal mengirim ulang email verifikasi. Silakan coba lagi.')
+
+      if (response.status === 'already_verified') {
+        try {
+          await refreshUser();
+        } catch {
+          // Abaikan error refresh minor; tetap tampilkan status terverifikasi dari respons server
+        }
+        notifyProfileSync();
+        setVerifyMessage(response.message ?? 'Email Anda sudah terverifikasi.');
+        return;
+      }
+
+      setCooldownSeconds(resolveResendCooldownSeconds());
+      setVerifyMessage(
+        response.message ??
+          'Link verifikasi berhasil dikirim ulang. Periksa kotak masuk atau folder spam Anda.'
       );
+    } catch (err: unknown) {
+      if (isApiError(err) && (err.code === 'RATE_LIMITED' || err.status === 429)) {
+        const waitSeconds = resolveResendCooldownSeconds(err.retryAfterSeconds);
+        setCooldownSeconds(waitSeconds);
+        setVerifyError(
+          `Terlalu banyak permintaan kirim ulang verifikasi. Silakan tunggu ${waitSeconds} detik sebelum mencoba kembali.`
+        );
+      } else {
+        setVerifyError(
+          getApiErrorMessage(err, 'Gagal mengirim ulang email verifikasi. Silakan coba lagi.')
+        );
+      }
+    } finally {
+      isResendingRef.current = false;
     }
   };
 
@@ -199,9 +266,9 @@ function ProfileContent() {
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400">
                   <UserIcon className="h-6 w-6" aria-hidden="true" />
                 </div>
-                <div>
-                  <p className="text-lg font-bold text-foreground">{user.name}</p>
-                  <p className="text-sm text-muted-foreground">{user.email}</p>
+                <div className="min-w-0">
+                  <p className="truncate text-lg font-bold text-foreground">{user.name}</p>
+                  <p className="break-all text-sm text-muted-foreground">{user.email}</p>
                 </div>
               </div>
 
@@ -225,12 +292,13 @@ function ProfileContent() {
 
             {!user.email_verified_at && (
               <div className="flex flex-col justify-between gap-3 border-t border-border pt-4 sm:flex-row sm:items-center">
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                   <p className="text-xs font-semibold text-amber-200">
                     Alamat email Anda belum terverifikasi.
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Periksa kotak masuk atau folder spam pada email <span className="font-medium text-slate-200">{user.email}</span> untuk tautan verifikasi, atau kirim ulang di sini.
+                    Periksa kotak masuk atau folder spam pada email{' '}
+                    <span className="break-all font-medium text-slate-200">{user.email}</span> untuk tautan verifikasi, atau kirim ulang di sini.
                   </p>
                 </div>
                 <Button
@@ -238,7 +306,7 @@ function ProfileContent() {
                   variant="outline"
                   size="default"
                   onClick={handleResendVerification}
-                  disabled={resendVerificationMutation.isPending}
+                  disabled={resendVerificationMutation.isPending || cooldownSeconds > 0}
                   aria-busy={resendVerificationMutation.isPending}
                   className="w-full shrink-0 sm:w-auto"
                 >
@@ -247,7 +315,13 @@ function ProfileContent() {
                   ) : (
                     <Send className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
                   )}
-                  <span>Kirim Ulang Email Verifikasi</span>
+                  <span>
+                    {resendVerificationMutation.isPending
+                      ? 'Mengirim Ulang...'
+                      : cooldownSeconds > 0
+                        ? `Kirim Ulang (${cooldownSeconds}d)`
+                        : 'Kirim Ulang Email Verifikasi'}
+                  </span>
                 </Button>
               </div>
             )}

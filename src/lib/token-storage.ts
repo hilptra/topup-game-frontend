@@ -1,4 +1,5 @@
 const TOKEN_STORAGE_KEY = 'token';
+const PROFILE_SYNC_KEY = 'auth_profile_sync';
 const listeners = new Set<() => void>();
 
 function notifyListeners(): void {
@@ -50,6 +51,36 @@ export function subscribeToken(listener: () => void): () => void {
 
   return () => {
     listeners.delete(listener);
+    window.removeEventListener('storage', handleStorage);
+  };
+}
+
+export function notifyProfileSync(): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  try {
+    localStorage.setItem(PROFILE_SYNC_KEY, String(Date.now()));
+  } catch {
+    // Abaikan apabila storage tidak dapat ditulis (mis. private mode terbatas)
+  }
+}
+
+export function subscribeProfileSync(listener: () => void): () => void {
+  if (typeof window === 'undefined') {
+    return () => {};
+  }
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === PROFILE_SYNC_KEY) {
+      listener();
+    }
+  };
+
+  window.addEventListener('storage', handleStorage);
+
+  return () => {
     window.removeEventListener('storage', handleStorage);
   };
 }

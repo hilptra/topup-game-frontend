@@ -13,6 +13,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { RedirectIfAuthenticated } from '@/features/auth/components/auth-guard';
 import { FormField } from '@/features/auth/components/form-field';
 import { useAuth } from '@/features/auth/hooks/use-auth';
+import { markJustRegisteredEmail } from '@/features/auth/utils/email-verification';
 import { registerSchema, type RegisterInput } from '@/features/auth/validations/auth.schema';
 import { extractFormError, getSafeRedirectPath } from '@/lib/form-errors';
 
@@ -37,7 +38,8 @@ function RegisterFormContent() {
     setServerError(null);
 
     try {
-      await registerUser(data);
+      const createdUser = await registerUser(data);
+      markJustRegisteredEmail(createdUser.email ?? data.email);
       const target = getSafeRedirectPath(searchParams.get('redirect'), '/');
       router.replace(target);
     } catch (err: unknown) {
@@ -138,6 +140,10 @@ function RegisterFormContent() {
                 </>
               )}
             </Button>
+
+            <p className="text-center text-xs leading-relaxed text-muted-foreground">
+              Setelah mendaftar, sistem akan mengantrekan tautan verifikasi ke email Anda (dapat dikirim ulang kapan saja melalui halaman Profil).
+            </p>
           </form>
         </CardContent>
       </Card>

@@ -24,6 +24,7 @@ import {
   clearStoredToken,
   getStoredToken,
   setStoredToken,
+  subscribeProfileSync,
   subscribeToken,
 } from '@/lib/token-storage';
 import type { User } from '@/types';
@@ -99,6 +100,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     })();
   }, [isHydrated, token, queryClient]);
+
+  useEffect(() => {
+    if (!isHydrated) {
+      return;
+    }
+
+    return subscribeProfileSync(() => {
+      if (getStoredToken()) {
+        void queryClient.invalidateQueries({ queryKey: AUTH_ME_QUERY_KEY });
+      }
+    });
+  }, [isHydrated, queryClient]);
 
   const login = useCallback(
     async (payload: LoginPayload): Promise<User> => {

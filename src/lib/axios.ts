@@ -2,6 +2,12 @@ import axios, { AxiosError, type AxiosRequestConfig, type AxiosResponse } from '
 import { clearStoredToken, getStoredToken } from '@/lib/token-storage';
 import type { ApiErrorCode, ApiErrorResponse } from '@/types';
 
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    skipAuth?: boolean;
+  }
+}
+
 const API_TIMEOUT_MS = 15_000;
 
 function extractAuthorizationHeader(headers: AxiosRequestConfig['headers']): string | undefined {
@@ -103,9 +109,11 @@ api.interceptors.request.use((config) => {
   // Note: Bearer token is stored in localStorage to match Sanctum PAT auth.
   // Avoid any unsafe HTML injection (XSS) anywhere in the client, as scripts in
   // the same origin can read localStorage.
-  const token = getStoredToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (!config.skipAuth) {
+    const token = getStoredToken();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
 
   return config;

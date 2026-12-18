@@ -9,9 +9,10 @@ import {
   formatOrderPrice,
   getAdminOrderBadges,
 } from '@/features/admin/orders/utils/admin-orders';
+import { isSimulatedTopUp } from '@/features/orders/utils/order-display';
 import api from '@/lib/axios';
 import { isPublicQueryKey, queryKeys } from '@/lib/query-keys';
-import type { AdminOrder, AdminOrdersApiResponse } from '@/types';
+import type { AdminOrder, AdminOrderTopUpTransaction, AdminOrdersApiResponse } from '@/types';
 
 describe('Phase 6D.5 Admin Orders Query Keys, Params, Service & Display', () => {
   it('queryKeys.admin.orders dan orderDetail bersifat privat', () => {
@@ -217,5 +218,41 @@ describe('Phase 6D.5 Admin Orders Query Keys, Params, Service & Display', () => 
     assert.match(formatOrderPrice(order.price_snapshot), /28\.000/);
     assert.notEqual(formatOrderDateTime(order.created_at), '-');
     assert.equal(formatOrderDateTime(null), '-');
+  });
+
+  it('isSimulatedTopUp membedakan admin order simulasi, non-simulasi, dan historis tanpa false positive', () => {
+    const simTx: AdminOrderTopUpTransaction = {
+      provider: 'mock',
+      provider_reference_id: 'MOCK-1',
+      status: 'success',
+      is_simulated: true,
+      environment: 'demo',
+      attempt_count: 1,
+      submitted_at: null,
+      reconciliation_required: false,
+    };
+    const realTx: AdminOrderTopUpTransaction = {
+      provider: 'iak',
+      provider_reference_id: 'IAK-1',
+      status: 'success',
+      is_simulated: false,
+      environment: null,
+      attempt_count: 1,
+      submitted_at: null,
+      reconciliation_required: false,
+    };
+    const historicalTx: AdminOrderTopUpTransaction = {
+      provider: 'mock',
+      provider_reference_id: 'MOCK-OLD',
+      status: 'success',
+      environment: 'demo',
+      attempt_count: 1,
+      submitted_at: null,
+      reconciliation_required: false,
+    };
+
+    assert.equal(isSimulatedTopUp(simTx), true);
+    assert.equal(isSimulatedTopUp(realTx), false);
+    assert.equal(isSimulatedTopUp(historicalTx), false);
   });
 });

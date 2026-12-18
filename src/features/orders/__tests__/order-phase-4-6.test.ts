@@ -17,6 +17,7 @@ import {
   isLateSettlementRequiresReview,
   isPaidButFulfillmentFailed,
   isRefundedAfterSuccess,
+  isSimulatedTopUp,
 } from '@/features/orders/utils/order-display';
 import {
   ORDER_POLL_INTERVAL_MS,
@@ -565,5 +566,86 @@ describe('Phase 5.4B Checkout Schema, OrderService, & Order Game Metadata', () =
       api.defaults.adapter = originalAdapter;
       api.defaults.baseURL = originalBaseUrl;
     }
+  });
+});
+
+describe('Phase 9.4.4D.3.8.1 Demo Simulation Transparency', () => {
+  it('isSimulatedTopUp hanya true jika is_simulated === true secara ketat', () => {
+    assert.equal(isSimulatedTopUp({ is_simulated: true }), true);
+    assert.equal(isSimulatedTopUp({ is_simulated: false }), false);
+    assert.equal(isSimulatedTopUp({ is_simulated: undefined }), false);
+    assert.equal(isSimulatedTopUp({}), false);
+    assert.equal(isSimulatedTopUp(null), false);
+    assert.equal(isSimulatedTopUp(undefined), false);
+    assert.equal(
+      isSimulatedTopUp({ environment: 'demo' } as unknown as { is_simulated?: boolean }),
+      false
+    );
+    assert.equal(
+      isSimulatedTopUp({ is_simulated: 'true' } as unknown as { is_simulated?: boolean }),
+      false
+    );
+  });
+
+  it('getTopUpStatusMeta menampilkan deskripsi simulasi tanpa klaim pengiriman nyata maupun PIN/SN', () => {
+    const simulatedSuccess = makeOrder({
+      status: 'success',
+      payment_status: 'paid',
+      top_up_status: 'success',
+      is_simulated: true,
+      environment: 'demo',
+      game_slug: 'steam-wallet',
+      product_name: 'Steam Wallet Rp12.000',
+    });
+
+    const successMeta = getTopUpStatusMeta(simulatedSuccess);
+    assert.equal(successMeta.label, 'Top-Up Berhasil');
+    assert.match(successMeta.description, /simulasi top-up demo/i);
+    assert.match(successMeta.description, /Tidak ada pengiriman produk/i);
+    assert.doesNotMatch(successMeta.description, /PIN|SN/i);
+
+    const simulatedPending = getTopUpStatusMeta(
+      makeOrder({
+        status: 'processing',
+        payment_status: 'paid',
+        top_up_status: 'reconciling',
+        is_simulated: true,
+      })
+    );
+    assert.match(simulatedPending.description, /simulasi top-up demo/i);
+    assert.doesNotMatch(simulatedPending.description, /telah berhasil dikirim/i);
+
+    const simulatedFailed = getTopUpStatusMeta(
+      makeOrder({
+        status: 'failed',
+        payment_status: 'paid',
+        top_up_status: 'failed',
+        is_simulated: true,
+      })
+    );
+    assert.match(simulatedFailed.description, /Simulasi top-up demo gagal/i);
+
+    // Non-simulated Steam Wallet tidak boleh mengklaim PIN/SN
+    const realSteam = getTopUpStatusMeta(
+      makeOrder({
+        status: 'success',
+        payment_status: 'paid',
+        top_up_status: 'success',
+        is_simulated: false,
+        game_slug: 'steam-wallet',
+        product_name: 'Steam Wallet Rp12.000',
+      })
+    );
+    assert.doesNotMatch(realSteam.description, /PIN|SN|kode voucher/i);
+
+    // Transaksi historis tanpa is_simulated tetap kompatibel dan memisahkan Payment PAID vs Top-Up in_flight
+    const historical = makeOrder({
+      status: 'processing',
+      payment_status: 'paid',
+      top_up_status: 'in_flight',
+    });
+    assert.equal(isSimulatedTopUp(historical), false);
+    assert.equal(getPaymentStatusMeta(historical).label, 'Lunas');
+    assert.equal(getTopUpStatusMeta(historical).label, 'Mengirim Item');
   });
 });

@@ -6,9 +6,11 @@ import { Badge } from '@/components/ui/badge';
 import { formatRupiah } from '@/features/catalog/utils/format-currency';
 import { buildOrderDetailUrl } from '@/features/orders/utils/checkout-navigation';
 import {
+  SIMULATION_DEMO_BADGE_LABEL,
   formatOrderTimestamp,
   getPaymentStatusMeta,
   getTopUpStatusMeta,
+  isSimulatedTopUp,
 } from '@/features/orders/utils/order-display';
 import type { Order } from '@/types';
 
@@ -48,6 +50,11 @@ export function OrderCard({ order }: OrderCardProps) {
           <Badge variant={topUpMeta.badgeVariant} className="w-fit shrink-0 text-[11px] sm:text-xs">
             <span>Top-Up: {topUpMeta.label}</span>
           </Badge>
+          {isSimulatedTopUp(order) && (
+            <Badge variant="neutral" className="w-fit shrink-0 text-[11px] sm:text-xs">
+              <span>{SIMULATION_DEMO_BADGE_LABEL}</span>
+            </Badge>
+          )}
         </div>
       </div>
 

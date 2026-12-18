@@ -123,6 +123,8 @@ export interface Order {
   status: OrderStatus;
   payment_status: PaymentStatus | null;
   top_up_status: TopUpStatus | null;
+  is_simulated?: boolean;
+  environment?: 'demo' | null;
   failure_message: string | null;
   created_at: string | null;
 }
@@ -551,6 +553,8 @@ export interface AdminOrderTopUpTransaction {
   provider: string;
   provider_reference_id: string | null;
   status: TopUpStatus;
+  is_simulated?: boolean;
+  environment?: 'demo' | null;
   attempt_count: number;
   submitted_at: string | null;
   reconciliation_required: boolean;
@@ -695,6 +699,8 @@ export interface AdminTopUp {
   provider: string;
   provider_reference_id: string | null;
   status: TopUpStatus;
+  is_simulated?: boolean;
+  environment?: 'demo' | null;
   attempt_count: number;
   submitted_at: string | null;
   reconciliation_required: boolean;

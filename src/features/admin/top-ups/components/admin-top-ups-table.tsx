@@ -9,6 +9,10 @@ import {
   formatTopUpDateTime,
   getAdminTopUpBadge,
 } from '@/features/admin/top-ups/utils/admin-top-ups';
+import {
+  SIMULATION_DEMO_BADGE_LABEL,
+  isSimulatedTopUp,
+} from '@/features/orders/utils/order-display';
 import type { AdminTopUp, PaginationMeta } from '@/types';
 
 interface AdminTopUpsTableProps {
@@ -86,9 +90,16 @@ export function AdminTopUpsTable({
                       </p>
                     </td>
                     <td className="px-4 py-3.5">
-                      <p className="font-medium text-foreground">
-                        {formatProviderLabel(tx.provider)}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-medium text-foreground">
+                          {formatProviderLabel(tx.provider)}
+                        </span>
+                        {isSimulatedTopUp(tx) && (
+                          <Badge variant="neutral" className="w-fit shrink-0 text-[11px]">
+                            {SIMULATION_DEMO_BADGE_LABEL}
+                          </Badge>
+                        )}
+                      </div>
                       <p className="max-w-40 truncate font-mono text-[11px] text-muted-foreground">
                         {tx.provider_reference_id ?? '-'}
                       </p>
@@ -161,12 +172,19 @@ export function AdminTopUpsTable({
                     {tx.order?.customer?.name ?? '-'}
                   </p>
                 </div>
-                <Badge
-                  variant={statusMeta.badgeVariant}
-                  className="shrink-0"
-                >
-                  {statusLabel}
-                </Badge>
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  <Badge
+                    variant={statusMeta.badgeVariant}
+                    className="w-fit shrink-0"
+                  >
+                    {statusLabel}
+                  </Badge>
+                  {isSimulatedTopUp(tx) && (
+                    <Badge variant="neutral" className="w-fit shrink-0 text-[11px]">
+                      {SIMULATION_DEMO_BADGE_LABEL}
+                    </Badge>
+                  )}
+                </div>
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-border/60 bg-background/50 p-2.5 text-xs">

@@ -30,10 +30,13 @@ import { OrderStatusBreakdown } from '@/features/orders/components/order-status-
 import { useOrderDetailWithPolling } from '@/features/orders/hooks/use-orders';
 import { buildPostOrderPaymentUrl } from '@/features/orders/utils/checkout-navigation';
 import {
+  SIMULATION_DEMO_BADGE_LABEL,
+  SIMULATION_DEMO_NOTICE,
   buildOrderTimelineSteps,
   formatOrderTimestamp,
   getOrderFailureNotice,
   getOrderStatusMeta,
+  isSimulatedTopUp,
 } from '@/features/orders/utils/order-display';
 import { getApiErrorMessage, isApiError } from '@/lib/axios';
 import { parsePositiveIntParam } from '@/lib/utils';
@@ -328,10 +331,16 @@ function OrderConfirmationContent() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={statusMeta.badgeVariant} className="w-fit">
+                <Badge variant={statusMeta.badgeVariant} className="w-fit shrink-0">
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{statusMeta.label}</span>
                 </Badge>
+
+                {isSimulatedTopUp(order) && (
+                  <Badge variant="neutral" className="w-fit shrink-0">
+                    <span>{SIMULATION_DEMO_BADGE_LABEL}</span>
+                  </Badge>
+                )}
 
                 <Button
                   type="button"
@@ -375,6 +384,12 @@ function OrderConfirmationContent() {
 
             {/* Separated Payment vs Top-Up Status */}
             <OrderStatusBreakdown order={order} />
+
+            {isSimulatedTopUp(order) && (
+              <Alert variant="info" title="Mode Simulasi Demo">
+                {SIMULATION_DEMO_NOTICE}
+              </Alert>
+            )}
 
             {/* Clear Failure / Paid-but-Failed Explanation */}
             {failureNotice && (

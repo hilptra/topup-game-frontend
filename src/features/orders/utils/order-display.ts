@@ -23,7 +23,19 @@ export interface OrderFailureNotice {
 export type OrderStatusSnapshot = Pick<
   Order,
   'status' | 'payment_status' | 'top_up_status'
->;
+> &
+  Partial<Pick<Order, 'is_simulated' | 'game_slug' | 'product_name'>>;
+
+export const SIMULATION_DEMO_BADGE_LABEL = 'Simulasi Demo';
+
+export const SIMULATION_DEMO_NOTICE =
+  'Transaksi top-up ini diproses dalam mode simulasi demo. Tidak ada pengiriman produk atau kode voucher melalui provider eksternal.';
+
+export function isSimulatedTopUp(
+  item?: { is_simulated?: boolean } | null
+): boolean {
+  return item?.is_simulated === true;
+}
 
 export type TimelineStepState =
   | 'completed'
@@ -255,12 +267,55 @@ export function getPaymentStatusMeta(
   };
 }
 
+const SIMULATED_TOP_UP_DESCRIPTIONS: Record<TopUpStatus, string> = {
+  pending:
+    'Pembayaran diterima dan simulasi top-up demo menunggu antrean proses. Tidak ada pengiriman produk melalui provider eksternal.',
+  in_flight:
+    'Permintaan simulasi top-up demo sedang diproses tanpa pengiriman ke provider eksternal.',
+  reconciling:
+    'Sistem sedang memverifikasi status simulasi top-up demo. Tidak ada pengiriman produk melalui provider eksternal.',
+  success:
+    'Simulasi top-up demo berhasil diproses. Tidak ada pengiriman produk atau kode voucher melalui provider eksternal.',
+  failed:
+    'Simulasi top-up demo gagal sesuai mode demo. Tidak ada pengiriman produk melalui provider eksternal.',
+};
+
+function applySimulationTopUpCopy(
+  meta: OrderSubsystemStatusMeta,
+  statusKey: TopUpStatus,
+  order: OrderStatusSnapshot
+): OrderSubsystemStatusMeta {
+  if (isSimulatedTopUp(order)) {
+    return {
+      ...meta,
+      description: SIMULATED_TOP_UP_DESCRIPTIONS[statusKey],
+    };
+  }
+
+  const isSteamWallet =
+    order.game_slug === 'steam-wallet' ||
+    order.product_name?.toLowerCase().includes('steam wallet') === true;
+
+  if (statusKey === 'success' && isSteamWallet) {
+    return {
+      ...meta,
+      description: 'Transaksi Steam Wallet tercatat selesai pada sistem.',
+    };
+  }
+
+  return meta;
+}
+
 export function getTopUpStatusMeta(
   order: OrderStatusSnapshot
 ): OrderSubsystemStatusMeta {
   if (order.top_up_status) {
     if (Object.hasOwn(TOP_UP_STATUS_META, order.top_up_status)) {
-      return TOP_UP_STATUS_META[order.top_up_status];
+      return applySimulationTopUpCopy(
+        TOP_UP_STATUS_META[order.top_up_status],
+        order.top_up_status,
+        order
+      );
     }
 
     return {
@@ -280,15 +335,15 @@ export function getTopUpStatusMeta(
   }
 
   if (order.status === 'success') {
-    return TOP_UP_STATUS_META.success;
+    return applySimulationTopUpCopy(TOP_UP_STATUS_META.success, 'success', order);
   }
 
   if (order.status === 'paid' || order.status === 'processing') {
-    return TOP_UP_STATUS_META.pending;
+    return applySimulationTopUpCopy(TOP_UP_STATUS_META.pending, 'pending', order);
   }
 
   if (isPaidButFulfillmentFailed(order)) {
-    return TOP_UP_STATUS_META.failed;
+    return applySimulationTopUpCopy(TOP_UP_STATUS_META.failed, 'failed', order);
   }
 
   if (order.status === 'failed' || order.status === 'expired') {

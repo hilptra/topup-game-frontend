@@ -22,7 +22,12 @@ import {
   getTopUpStatusLabel,
 } from '@/features/admin/orders/utils/admin-orders';
 import { OrderStatusBreakdown } from '@/features/orders/components/order-status-breakdown';
-import { getPaymentStatusMeta } from '@/features/orders/utils/order-display';
+import {
+  SIMULATION_DEMO_BADGE_LABEL,
+  SIMULATION_DEMO_NOTICE,
+  getPaymentStatusMeta,
+  isSimulatedTopUp,
+} from '@/features/orders/utils/order-display';
 import { getApiErrorMessage } from '@/lib/axios';
 
 interface AdminOrderDetailModalProps {
@@ -212,6 +217,9 @@ export function AdminOrderDetailModal({
                     status: order.status,
                     payment_status: order.latest_payment?.status ?? null,
                     top_up_status: order.top_up_transaction?.status ?? null,
+                    is_simulated: order.top_up_transaction?.is_simulated,
+                    game_slug: order.product?.game?.slug ?? null,
+                    product_name: order.product_name_snapshot,
                   }}
                 />
 
@@ -307,7 +315,7 @@ export function AdminOrderDetailModal({
 
                 {/* Top-Up Transaction Safe Summary */}
                 <div className="space-y-3 rounded-xl border border-border bg-background/40 p-4">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
                       <PackageCheck
                         className="h-4 w-4 text-indigo-400"
@@ -316,11 +324,24 @@ export function AdminOrderDetailModal({
                       <span>Ringkasan Transaksi Top-Up</span>
                     </h3>
                     {order.top_up_transaction && badges.topUpMeta && (
-                      <Badge variant={badges.topUpMeta.badgeVariant}>
-                        {getTopUpStatusLabel(order.top_up_transaction.status)}
-                      </Badge>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant={badges.topUpMeta.badgeVariant} className="w-fit shrink-0">
+                          {getTopUpStatusLabel(order.top_up_transaction.status)}
+                        </Badge>
+                        {isSimulatedTopUp(order.top_up_transaction) && (
+                          <Badge variant="neutral" className="w-fit shrink-0">
+                            {SIMULATION_DEMO_BADGE_LABEL}
+                          </Badge>
+                        )}
+                      </div>
                     )}
                   </div>
+
+                  {isSimulatedTopUp(order.top_up_transaction) && (
+                    <Alert variant="info" title="Transaksi Simulasi Demo">
+                      {SIMULATION_DEMO_NOTICE}
+                    </Alert>
+                  )}
 
                   {!order.top_up_transaction ? (
                     <p className="text-xs text-muted-foreground">

@@ -9,6 +9,10 @@ import {
   formatOrderPrice,
   getAdminOrderBadges,
 } from '@/features/admin/orders/utils/admin-orders';
+import {
+  SIMULATION_DEMO_BADGE_LABEL,
+  isSimulatedTopUp,
+} from '@/features/orders/utils/order-display';
 import type { AdminOrder, PaginationMeta } from '@/types';
 
 interface AdminOrdersTableProps {
@@ -102,9 +106,16 @@ export function AdminOrdersTable({
                     </td>
                     <td className="px-4 py-3.5">
                       {topUpMeta ? (
-                        <Badge size="status" variant={topUpMeta.badgeVariant}>
-                          {topUpMeta.label}
-                        </Badge>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge size="status" variant={topUpMeta.badgeVariant}>
+                            {topUpMeta.label}
+                          </Badge>
+                          {isSimulatedTopUp(order.top_up_transaction) && (
+                            <Badge size="status" variant="neutral" className="w-fit shrink-0">
+                              {SIMULATION_DEMO_BADGE_LABEL}
+                            </Badge>
+                          )}
+                        </div>
                       ) : (
                         <span className="text-xs text-muted-foreground">-</span>
                       )}
@@ -185,6 +196,11 @@ export function AdminOrdersTable({
                 {topUpMeta && (
                   <Badge variant={topUpMeta.badgeVariant}>
                     Top-Up: {topUpMeta.label}
+                  </Badge>
+                )}
+                {isSimulatedTopUp(order.top_up_transaction) && (
+                  <Badge variant="neutral" className="w-fit shrink-0">
+                    {SIMULATION_DEMO_BADGE_LABEL}
                   </Badge>
                 )}
                 {order.needs_reconciliation && (

@@ -26,7 +26,12 @@ import {
   formatTopUpPrice,
   getAdminTopUpBadge,
 } from '@/features/admin/top-ups/utils/admin-top-ups';
-import { getPaymentStatusMeta } from '@/features/orders/utils/order-display';
+import {
+  SIMULATION_DEMO_BADGE_LABEL,
+  SIMULATION_DEMO_NOTICE,
+  getPaymentStatusMeta,
+  isSimulatedTopUp,
+} from '@/features/orders/utils/order-display';
 import { getApiErrorMessage } from '@/lib/axios';
 
 interface AdminTopUpDetailModalProps {
@@ -117,6 +122,12 @@ export function AdminTopUpDetailModal({
                   </Alert>
                 )}
 
+                {isSimulatedTopUp(tx) && (
+                  <Alert variant="info" title="Transaksi Simulasi Demo">
+                    {SIMULATION_DEMO_NOTICE}
+                  </Alert>
+                )}
+
                 {tx.status === 'failed' && (
                   <Alert variant="error" title="Status Pengiriman Gagal">
                     Pengiriman top-up berstatus gagal pada sistem. Detail raw
@@ -127,7 +138,7 @@ export function AdminTopUpDetailModal({
                 <div className="grid gap-4 sm:grid-cols-2">
                   {/* Transaction Information */}
                   <div className="space-y-2.5 rounded-xl border border-border bg-background/50 p-4 text-xs">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wider text-muted-foreground">
                         <PackageCheck
                           className="h-3.5 w-3.5 text-indigo-400"
@@ -135,9 +146,16 @@ export function AdminTopUpDetailModal({
                         />
                         <span>Transaction Information</span>
                       </span>
-                      <Badge variant={badge.statusMeta.badgeVariant}>
-                        {badge.statusLabel}
-                      </Badge>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant={badge.statusMeta.badgeVariant} className="w-fit shrink-0">
+                          {badge.statusLabel}
+                        </Badge>
+                        {isSimulatedTopUp(tx) && (
+                          <Badge variant="neutral" className="w-fit shrink-0">
+                            {SIMULATION_DEMO_BADGE_LABEL}
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                     <dl className="space-y-1.5 pt-1">
                       <div className="flex justify-between gap-3">

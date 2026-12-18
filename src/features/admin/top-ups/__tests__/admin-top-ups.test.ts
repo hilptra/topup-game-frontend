@@ -11,6 +11,7 @@ import {
   getAdminTopUpBadge,
   getTopUpReconciliationMeta,
 } from '@/features/admin/top-ups/utils/admin-top-ups';
+import { isSimulatedTopUp } from '@/features/orders/utils/order-display';
 import api from '@/lib/axios';
 import { isPublicQueryKey, queryKeys } from '@/lib/query-keys';
 import type { AdminTopUp, AdminTopUpsApiResponse } from '@/types';
@@ -179,5 +180,32 @@ describe('Phase 7.5 Admin Top-Ups Query Keys, Params, Service & Display', () => 
     assert.equal(formatProviderLabel(null), '-');
     assert.equal(formatTopUpDateTime(null), '-');
     assert.match(formatTopUpPrice('28000.00'), /28\.000/);
+  });
+
+  it('isSimulatedTopUp membedakan AdminTopUp simulasi, non-simulasi, dan historis secara ketat', () => {
+    const baseTx: AdminTopUp = {
+      id: 90,
+      order_id: 50,
+      provider: 'mock',
+      provider_reference_id: 'MOCK-90',
+      status: 'success',
+      attempt_count: 1,
+      submitted_at: null,
+      reconciliation_required: false,
+      needs_reconciliation: false,
+      reconciliation_reason: null,
+      order: null,
+      created_at: null,
+      updated_at: null,
+    };
+
+    const simTx: AdminTopUp = { ...baseTx, is_simulated: true, environment: 'demo' };
+    const realTx: AdminTopUp = { ...baseTx, is_simulated: false, environment: null };
+    const demoEnvOnlyTx: AdminTopUp = { ...baseTx, environment: 'demo' };
+
+    assert.equal(isSimulatedTopUp(simTx), true);
+    assert.equal(isSimulatedTopUp(realTx), false);
+    assert.equal(isSimulatedTopUp(demoEnvOnlyTx), false);
+    assert.equal(isSimulatedTopUp(baseTx), false);
   });
 });

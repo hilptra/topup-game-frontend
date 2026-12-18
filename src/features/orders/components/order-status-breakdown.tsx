@@ -3,13 +3,15 @@
 import { CreditCard, PackageCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import {
+  type OrderStatusSnapshot,
+  SIMULATION_DEMO_BADGE_LABEL,
   getPaymentStatusMeta,
   getTopUpStatusMeta,
+  isSimulatedTopUp,
 } from '@/features/orders/utils/order-display';
-import type { Order } from '@/types';
 
 interface OrderStatusBreakdownProps {
-  order: Pick<Order, 'status' | 'payment_status' | 'top_up_status'>;
+  order: OrderStatusSnapshot;
 }
 
 export function OrderStatusBreakdown({ order }: OrderStatusBreakdownProps) {
@@ -34,13 +36,22 @@ export function OrderStatusBreakdown({ order }: OrderStatusBreakdownProps) {
         </p>
       </div>
 
-      <div className="rounded-xl border border-border bg-background/60 p-3.5">
-        <div className="flex items-center justify-between gap-2">
+      <div className="min-w-0 rounded-xl border border-border bg-background/60 p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <PackageCheck className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
             <span>Status Top-Up</span>
           </span>
-          <Badge variant={topUpMeta.badgeVariant}>{topUpMeta.label}</Badge>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant={topUpMeta.badgeVariant} className="w-fit shrink-0">
+              {topUpMeta.label}
+            </Badge>
+            {isSimulatedTopUp(order) && (
+              <Badge variant="neutral" className="w-fit shrink-0">
+                {SIMULATION_DEMO_BADGE_LABEL}
+              </Badge>
+            )}
+          </div>
         </div>
         <p className="mt-2 text-xs leading-relaxed text-slate-300">
           {topUpMeta.description}

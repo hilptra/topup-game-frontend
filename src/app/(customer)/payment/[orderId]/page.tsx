@@ -15,7 +15,6 @@ import {
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
-import { AppShell } from '@/components/layout/app-shell';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -796,11 +795,9 @@ function PaymentPageFallback() {
 export default function PaymentPage() {
   return (
     <RequireAuth>
-      <AppShell>
-        <Suspense fallback={<PaymentPageFallback />}>
-          <PaymentPageContent />
-        </Suspense>
-      </AppShell>
+      <Suspense fallback={<PaymentPageFallback />}>
+        <PaymentPageContent />
+      </Suspense>
     </RequireAuth>
   );
 }

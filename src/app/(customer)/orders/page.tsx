@@ -11,7 +11,6 @@ import {
   RefreshCw,
   ShoppingBag,
 } from 'lucide-react';
-import { AppShell } from '@/components/layout/app-shell';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -215,9 +214,7 @@ function OrdersPageContent() {
 export default function OrdersPage() {
   return (
     <RequireAuth>
-      <AppShell>
-        <OrdersPageContent />
-      </AppShell>
+      <OrdersPageContent />
     </RequireAuth>
   );
 }

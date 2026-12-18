@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { isApiError } from '@/lib/axios';
 
-const PUBLIC_CATALOG_STALE_TIME_MS = 60_000;
+const DEFAULT_QUERY_STALE_TIME_MS = 60_000;
 const MAX_RETRY_ATTEMPTS = 2;
 
 function shouldRetryQuery(failureCount: number, error: unknown): boolean {
@@ -31,7 +31,7 @@ export default function QueryProvider({ children }: { children: React.ReactNode 
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: PUBLIC_CATALOG_STALE_TIME_MS,
+            staleTime: DEFAULT_QUERY_STALE_TIME_MS,
             gcTime: 5 * 60_000,
             refetchOnWindowFocus: false,
             retry: shouldRetryQuery,

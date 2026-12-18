@@ -15,7 +15,6 @@ import {
   RefreshCw,
   XCircle,
 } from 'lucide-react';
-import { AppShell } from '@/components/layout/app-shell';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -571,11 +570,9 @@ function OrderConfirmationFallback() {
 export default function OrderConfirmationPage() {
   return (
     <RequireAuth>
-      <AppShell>
-        <Suspense fallback={<OrderConfirmationFallback />}>
-          <OrderConfirmationContent />
-        </Suspense>
-      </AppShell>
+      <Suspense fallback={<OrderConfirmationFallback />}>
+        <OrderConfirmationContent />
+      </Suspense>
     </RequireAuth>
   );
 }

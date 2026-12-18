@@ -16,7 +16,6 @@ import {
   ShieldCheck,
   User as UserIcon,
 } from 'lucide-react';
-import { AppShell } from '@/components/layout/app-shell';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -463,9 +462,7 @@ function ProfileContent() {
 export default function ProfilePage() {
   return (
     <RequireAuth>
-      <AppShell>
-        <ProfileContent />
-      </AppShell>
+      <ProfileContent />
     </RequireAuth>
   );
 }

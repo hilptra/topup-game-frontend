@@ -4,7 +4,6 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
-import { AppShell } from '@/components/layout/app-shell';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatePanel } from '@/components/ui/state-panel';
 import { RequireAuth } from '@/features/auth/components/auth-guard';
@@ -156,11 +155,9 @@ function CheckoutSuspenseFallback() {
 export default function CheckoutPage() {
   return (
     <RequireAuth>
-      <AppShell>
-        <Suspense fallback={<CheckoutSuspenseFallback />}>
-          <CheckoutPageContent />
-        </Suspense>
-      </AppShell>
+      <Suspense fallback={<CheckoutSuspenseFallback />}>
+        <CheckoutPageContent />
+      </Suspense>
     </RequireAuth>
   );
 }

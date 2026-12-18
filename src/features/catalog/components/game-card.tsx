@@ -1,15 +1,48 @@
 'use client';
 
+import { useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { GameThumbnail } from '@/features/catalog/components/game-thumbnail';
+import { usePrefetchGameDetail } from '@/features/catalog/hooks/use-catalog';
 import type { Game } from '@/types';
+
+const PREFETCH_HOVER_INTENT_MS = 80;
 
 interface GameCardProps {
   game: Game;
 }
 
 export function GameCard({ game }: GameCardProps) {
+  const prefetchGameDetail = usePrefetchGameDetail();
+  const hoverTimerRef = useRef<number | null>(null);
+
+  const cancelPendingPrefetch = useCallback(() => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => cancelPendingPrefetch, [cancelPendingPrefetch]);
+
+  const scheduleHoverPrefetch = (pointerType: string) => {
+    if (pointerType === 'touch') {
+      return;
+    }
+
+    cancelPendingPrefetch();
+    hoverTimerRef.current = window.setTimeout(() => {
+      hoverTimerRef.current = null;
+      prefetchGameDetail(game.slug);
+    }, PREFETCH_HOVER_INTENT_MS);
+  };
+
+  const handleFocusPrefetch = () => {
+    cancelPendingPrefetch();
+    prefetchGameDetail(game.slug);
+  };
+
   const platformSummary =
     game.platforms && game.platforms.length > 0
       ? game.platforms.map((platform) => platform.name).join(' · ')
@@ -20,6 +53,9 @@ export function GameCard({ game }: GameCardProps) {
   return (
     <Link
       href={`/games/${encodeURIComponent(game.slug)}`}
+      onPointerEnter={(event) => scheduleHoverPrefetch(event.pointerType)}
+      onPointerLeave={cancelPendingPrefetch}
+      onFocus={handleFocusPrefetch}
       className="group block min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-card transition-all hover:-translate-y-0.5 hover:border-indigo-400/60 hover:bg-surface-elevated hover:shadow-[0_12px_28px_-10px_rgba(99,102,241,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
     >
       <article className="flex h-full flex-col">

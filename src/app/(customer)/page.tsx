@@ -10,7 +10,6 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react';
-import { AppShell } from '@/components/layout/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { SectionHeader } from '@/components/ui/page-header';
 import { useAuth } from '@/features/auth/hooks/use-auth';
@@ -68,7 +67,7 @@ export default function HomePage() {
   };
 
   return (
-    <AppShell>
+    <>
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-border bg-linear-to-b from-surface/65 via-surface/25 to-transparent">
         <div className="relative mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-11 lg:px-8 lg:py-14">
@@ -224,6 +223,6 @@ export default function HomePage() {
           </div>
         )}
       </main>
-    </AppShell>
+    </>
   );
 }

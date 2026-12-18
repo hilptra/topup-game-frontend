@@ -13,7 +13,6 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { AppShell } from '@/components/layout/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -506,9 +505,5 @@ export default function GameDetailPage() {
   const params = useParams<{ slug?: string | string[] }>();
   const slug = safeDecodeSlug(params?.slug);
 
-  return (
-    <AppShell>
-      <GameDetailContent key={slug} slug={slug} />
-    </AppShell>
-  );
+  return <GameDetailContent key={slug} slug={slug} />;
 }

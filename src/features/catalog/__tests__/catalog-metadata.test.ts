@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios';
 import {
+  PUBLIC_CATALOG_GC_TIME_MS,
+  PUBLIC_CATALOG_STALE_TIME_MS,
+  fetchGameDetail,
+} from '@/features/catalog/hooks/use-catalog';
+import {
   buildGameDetailQueryParams,
   buildGamesQueryParams,
   buildProductQueryParams,
@@ -177,5 +182,52 @@ describe('Phase 5.2.13C Catalog Metadata Integration', () => {
     assert.equal(hasActiveGamesFilters({ platform: 'mobile' }), true);
     assert.equal(hasActiveGameDetailFilters({ sort: 'default', q: '' }), false);
     assert.equal(hasActiveGameDetailFilters({ product_type: 'membership' }), true);
+  });
+
+  it('menggunakan cache 5 menit untuk katalog publik dan helper fetchGameDetail yang kompatibel dengan prefetch', async () => {
+    assert.equal(PUBLIC_CATALOG_STALE_TIME_MS, 5 * 60_000);
+    assert.equal(PUBLIC_CATALOG_GC_TIME_MS, 15 * 60_000);
+
+    const originalAdapter = api.defaults.adapter;
+    const originalBaseUrl = api.defaults.baseURL;
+    const controller = new AbortController();
+    let capturedUrl: string | undefined;
+    let capturedSignal: unknown;
+
+    api.defaults.baseURL = 'http://127.0.0.1:8000/api';
+    api.defaults.adapter = (async (config: InternalAxiosRequestConfig) => {
+      capturedUrl = config.url;
+      capturedSignal = config.signal;
+
+      return {
+        data: {
+          data: {
+            id: 2,
+            name: 'Mobile Legends',
+            slug: 'mobile-legends',
+            thumbnail: null,
+            requires_server_id: true,
+          },
+        },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      };
+    }) as AxiosAdapter;
+
+    try {
+      const detail = await fetchGameDetail('  mobile-legends ', undefined, controller.signal);
+
+      assert.equal(capturedUrl, '/games/mobile-legends');
+      assert.equal(capturedSignal, controller.signal);
+      assert.deepEqual(detail.platforms, []);
+      assert.deepEqual(detail.genres, []);
+      assert.deepEqual(detail.tags, []);
+      assert.deepEqual(detail.products, []);
+    } finally {
+      api.defaults.adapter = originalAdapter;
+      api.defaults.baseURL = originalBaseUrl;
+    }
   });
 });

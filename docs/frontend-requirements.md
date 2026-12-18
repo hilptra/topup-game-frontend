@@ -1,5 +1,13 @@
 # Game Top-Up Platform — Frontend Requirements
 
+> **DOCUMENT STATUS: HISTORICAL FRONTEND MVP SPECIFICATION**
+>
+> - Dokumen ini merekam spesifikasi awal MVP untuk web frontend (`topup-game-frontend`).
+> - Implementasi aktual telah berkembang melampaui scope MVP (termasuk pemindahan route checkout, penambahan 8 halaman Admin Panel, smart polling, demo transparency, security headers, dan CI).
+> - Lihat [README Frontend](../README.md) serta bagian **Current Implementation Alignment** di bagian akhir dokumen ini untuk acuan kondisi terkini. Status portfolio: **`READY FOR PORTFOLIO DEMONSTRATION WITH LIMITATIONS`**.
+
+---
+
 Dokumen ini melengkapi `REQUIREMENTS.md` di repo backend, khusus membahas
 bagian web frontend (Next.js). Backend sudah selesai dan menyediakan
 seluruh endpoint yang dibutuhkan frontend ini.
@@ -154,3 +162,28 @@ src/
 6. Halaman Riwayat Order
 7. Halaman Profil
 8. Polish: loading state, error handling, responsive
+
+---
+
+## 9. Current Implementation Alignment
+
+Bagian ini menyelaraskan spesifikasi MVP awal di atas dengan kondisi implementasi repository `topup-game-frontend` saat ini (**Target Portfolio Status:** `READY FOR PORTFOLIO DEMONSTRATION WITH LIMITATIONS`):
+
+- **Route Checkout Aktual:** Route checkout menggunakan `/checkout` (`src/app/checkout/page.tsx`) dengan query parameter `?game=<slug>&product=<id>`, **bukan** `/checkout/[productId]`.
+- **Halaman Customer Aktual (`src/app/`):** `/`, `/games/[slug]`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/checkout`, `/payment/[orderId]`, `/orders`, `/orders/[id]`, `/profile`.
+- **Admin Panel (8 Halaman Aktual di `src/app/admin/`):** Scope admin yang pada MVP berada di luar scope kini telah diimplementasikan sebanyak 8 halaman:
+  1. `/admin` (Dashboard)
+  2. `/admin/games`
+  3. `/admin/products`
+  4. `/admin/orders`
+  5. `/admin/payments`
+  6. `/admin/top-ups`
+  7. `/admin/users`
+  8. `/admin/audit-logs`
+  *(Catatan: API backend `/api/admin/provider-mappings` belum memiliki halaman UI pada frontend.)*
+- **Auto-Polling Order & Payment (`src/features/orders/utils/order-polling.ts`):** Halaman `/payment/[orderId]` dan `/orders/[id]` menggunakan smart polling untuk status transisional dengan interval **3 detik** (`ORDER_POLL_INTERVAL_MS = 3_000`) dan batas durasi maksimum **2 menit** (`ORDER_POLL_MAX_DURATION_MS = 120_000`), serta otomatis berhenti ketika status menjadi terminal atau melewati timeout.
+- **Autentikasi Aktual:** Menggunakan **Bearer token Laravel Sanctum** yang disimpan di `localStorage` browser dengan key `'token'` (`src/lib/token-storage.ts`), disisipkan lewat Axios interceptor (`src/lib/axios.ts`), dan disinkronkan oleh `AuthProvider` (`src/components/providers/auth-provider.tsx`) — **bukan** `httpOnly` cookie.
+- **Transparansi Simulasi Demo (`is_simulated`):** Menggunakan helper `isSimulatedTopUp()` (`src/features/orders/utils/order-display.ts`) yang memeriksa `is_simulated === true` secara ketat untuk menampilkan badge `Simulasi Demo` dan pemberitahuan simulasi hanya pada transaksi mock/simulasi tanpa false positive pada transaksi historis/non-simulasi.
+- **Midtrans & Security Headers:** Integrasi Midtrans hanya menggunakan **Sandbox** (`app.sandbox.midtrans.com` & `api.sandbox.midtrans.com`). Security headers dikonfigurasi di `next.config.ts` dan `src/lib/security-headers.ts` (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`), sedangkan **Content Security Policy (CSP) masih berstatus `Content-Security-Policy-Report-Only`** (belum enforced).
+- **Quality Gates, Testing, & Batasan Verifikasi:** GitHub Actions CI (`.github/workflows/ci.yml`) menjalankan `next typegen`, `tsc --noEmit`, ESLint (`pnpm lint`), 12 unit test suite berbasis `node --test`, dan production build (`pnpm build`). **Catatan keterbatasan:** belum seluruh halaman menjalani automated browser E2E test menyeluruh.
+- **Dokumen Terkait:** [README Frontend](../README.md) dan [Design Notes](design.md).

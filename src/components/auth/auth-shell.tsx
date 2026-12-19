@@ -79,7 +79,7 @@ export default function AuthShell({
 
         {/* Footer info */}
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-border/80 pt-5 text-xs text-muted-foreground">
-          <p>© {new Date().getFullYear()} GAMEVO STORE. Hak cipta dilindungi.</p>
+          <p>© {new Date().getFullYear()} Gamevo Store. Hak cipta dilindungi.</p>
           <div className="flex items-center gap-4">
             <Link
               href="/"

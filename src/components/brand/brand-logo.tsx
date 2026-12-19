@@ -268,7 +268,7 @@ export function BrandLogo({
   className,
 }: BrandLogoProps) {
   const styles = SIZE_CLASSES[size];
-  const label = variant === 'admin' ? 'GAMEVO ADMIN' : 'GAMEVO STORE';
+  const label = variant === 'admin' ? 'Gamevo Admin' : 'Gamevo Store';
 
   return (
     <span className={cn('inline-flex shrink-0 items-center', styles.gap, className)}>

@@ -66,7 +66,7 @@ export function Footer() {
         </div>
 
         <div className="mt-6 flex flex-col gap-2 border-t border-border/80 pt-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} GAMEVO STORE. Seluruh hak cipta dilindungi.</p>
+          <p>© {new Date().getFullYear()} Gamevo Store. Seluruh hak cipta dilindungi.</p>
           <p className="inline-flex items-center gap-1.5 text-slate-400">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
             <span>Koneksi API terenkripsi &amp; verifikasi server-side</span>

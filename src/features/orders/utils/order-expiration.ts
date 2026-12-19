@@ -111,7 +111,8 @@ export function getOrderPaymentEligibility(
   order: OrderCountdownSource,
   nowMs = Date.now()
 ): OrderPaymentEligibility {
-  const canAttemptPayment = order.status === 'pending';
+  const canAttemptPayment =
+    order.status === 'pending' && order.late_settlement_detected !== true;
 
   return {
     canAttemptPayment,

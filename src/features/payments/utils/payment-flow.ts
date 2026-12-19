@@ -130,7 +130,7 @@ export function getNonPayableOrderCopy(
   order: Pick<Order, 'status' | 'payment_status' | 'top_up_status' | 'failure_message'> &
     Partial<Pick<Order, 'late_settlement_detected'>>
 ): NonPayableOrderMeta | null {
-  if (order.status === 'pending') {
+  if (order.status === 'pending' && order.late_settlement_detected !== true) {
     return null;
   }
 

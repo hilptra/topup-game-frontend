@@ -248,9 +248,11 @@ export function getPaymentStatusMeta(
         description:
           order.status === 'cancelled'
             ? 'Penyedia pembayaran melaporkan pembayaran diterima setelah pesanan dibatalkan. Status lokal tetap dibatalkan dan memerlukan peninjauan manual.'
-            : order.status === 'failed'
-              ? 'Penyedia pembayaran melaporkan pembayaran diterima setelah percobaan pembayaran dinyatakan gagal. Status lokal tetap gagal dan memerlukan peninjauan manual.'
-              : 'Penyedia pembayaran melaporkan pembayaran diterima setelah batas waktu pesanan berakhir. Status lokal tetap kedaluwarsa dan memerlukan peninjauan manual.',
+            : order.status === 'expired'
+              ? 'Penyedia pembayaran melaporkan pembayaran diterima setelah batas waktu pesanan berakhir. Status lokal tetap kedaluwarsa dan memerlukan peninjauan manual.'
+              : order.status === 'failed'
+                ? 'Penyedia pembayaran melaporkan pembayaran diterima setelah percobaan pembayaran dinyatakan gagal. Status lokal tetap gagal dan memerlukan peninjauan manual.'
+                : 'Penyedia pembayaran melaporkan pembayaran diterima pada percobaan pembayaran sebelumnya. Status pesanan memerlukan peninjauan manual.',
         badgeVariant: 'warning',
       };
     }
@@ -260,9 +262,11 @@ export function getPaymentStatusMeta(
       description:
         order.status === 'cancelled'
           ? 'Pembayaran telah dikonfirmasi diterima setelah pesanan dibatalkan dan memerlukan rekonsiliasi manual.'
-          : order.status === 'failed'
-            ? 'Pembayaran telah dikonfirmasi diterima pada pesanan berstatus gagal dan memerlukan rekonsiliasi manual.'
-            : 'Pembayaran telah dikonfirmasi diterima setelah batas waktu pesanan berakhir dan memerlukan rekonsiliasi manual.',
+          : order.status === 'expired'
+            ? 'Pembayaran telah dikonfirmasi diterima setelah batas waktu pesanan berakhir dan memerlukan rekonsiliasi manual.'
+            : order.status === 'failed'
+              ? 'Pembayaran telah dikonfirmasi diterima pada pesanan berstatus gagal dan memerlukan rekonsiliasi manual.'
+              : 'Pembayaran telah dikonfirmasi diterima dan memerlukan rekonsiliasi manual.',
       badgeVariant: 'success',
     };
   }
@@ -370,9 +374,11 @@ export function getTopUpStatusMeta(
       description:
         order.status === 'cancelled'
           ? 'Pembayaran dilaporkan diterima setelah pesanan dibatalkan. Pengiriman top-up belum dijalankan otomatis dan memerlukan pemeriksaan manual.'
-          : order.status === 'failed'
-            ? 'Pembayaran dilaporkan diterima setelah percobaan pembayaran dinyatakan gagal. Pengiriman top-up belum dijalankan otomatis dan memerlukan pemeriksaan manual.'
-            : 'Pembayaran dilaporkan diterima setelah pesanan kedaluwarsa. Pengiriman top-up belum dijalankan otomatis dan memerlukan pemeriksaan manual.',
+          : order.status === 'expired'
+            ? 'Pembayaran dilaporkan diterima setelah pesanan kedaluwarsa. Pengiriman top-up belum dijalankan otomatis dan memerlukan pemeriksaan manual.'
+            : order.status === 'failed'
+              ? 'Pembayaran dilaporkan diterima setelah percobaan pembayaran dinyatakan gagal. Pengiriman top-up belum dijalankan otomatis dan memerlukan pemeriksaan manual.'
+              : 'Pembayaran dilaporkan diterima dan memerlukan rekonsiliasi manual sebelum pengiriman top-up diproses.',
       badgeVariant: 'warning',
     };
   }
@@ -443,20 +449,25 @@ export function getOrderFailureNotice(
 
   if (isLateSettlementRequiresReview(order)) {
     const isCancelled = order.status === 'cancelled';
+    const isExpired = order.status === 'expired';
     const isFailed = order.status === 'failed';
 
     return {
       variant: 'warning',
       title: isCancelled
         ? 'Pembayaran Diterima Setelah Pesanan Dibatalkan'
-        : isFailed
-          ? 'Pembayaran Dilaporkan Diterima Pada Pesanan Gagal'
-          : 'Pembayaran Diterima Setelah Pesanan Kedaluwarsa',
+        : isExpired
+          ? 'Pembayaran Diterima Setelah Pesanan Kedaluwarsa'
+          : isFailed
+            ? 'Pembayaran Dilaporkan Diterima Pada Pesanan Gagal'
+            : 'Pembayaran Dilaporkan Diterima (Perlu Peninjauan)',
       message: isCancelled
         ? 'Penyedia pembayaran melaporkan pembayaran telah diterima setelah pesanan dibatalkan. Pesanan tetap berstatus dibatalkan sambil menunggu peninjauan atau rekonsiliasi manual; pengiriman top-up belum dikonfirmasi dan tidak dijalankan otomatis. Jangan melakukan pembayaran ulang atau membuat pesanan duplikat hingga peninjauan selesai; silakan hubungi tim dukungan dengan menyertakan nomor pesanan Anda.'
-        : isFailed
-          ? 'Penyedia pembayaran melaporkan pembayaran telah diterima setelah percobaan pembayaran dinyatakan gagal. Pesanan tetap berstatus gagal sambil menunggu peninjauan atau rekonsiliasi manual; pengiriman top-up belum dikonfirmasi dan tidak dijalankan otomatis. Jangan melakukan pembayaran ulang atau membuat pesanan duplikat hingga peninjauan selesai; silakan hubungi tim dukungan dengan menyertakan nomor pesanan Anda.'
-          : 'Penyedia pembayaran melaporkan pembayaran telah diterima setelah batas waktu pesanan berakhir. Pesanan tetap berstatus kedaluwarsa sambil menunggu peninjauan atau rekonsiliasi manual; pengiriman top-up belum dikonfirmasi dan tidak dijalankan otomatis. Jangan melakukan pembayaran ulang atau membuat pesanan duplikat hingga peninjauan selesai; silakan hubungi tim dukungan dengan menyertakan nomor pesanan Anda.',
+        : isExpired
+          ? 'Penyedia pembayaran melaporkan pembayaran telah diterima setelah batas waktu pesanan berakhir. Pesanan tetap berstatus kedaluwarsa sambil menunggu peninjauan atau rekonsiliasi manual; pengiriman top-up belum dikonfirmasi dan tidak dijalankan otomatis. Jangan melakukan pembayaran ulang atau membuat pesanan duplikat hingga peninjauan selesai; silakan hubungi tim dukungan dengan menyertakan nomor pesanan Anda.'
+          : isFailed
+            ? 'Penyedia pembayaran melaporkan pembayaran telah diterima setelah percobaan pembayaran dinyatakan gagal. Pesanan tetap berstatus gagal sambil menunggu peninjauan atau rekonsiliasi manual; pengiriman top-up belum dikonfirmasi dan tidak dijalankan otomatis. Jangan melakukan pembayaran ulang atau membuat pesanan duplikat hingga peninjauan selesai; silakan hubungi tim dukungan dengan menyertakan nomor pesanan Anda.'
+            : 'Penyedia pembayaran melaporkan pembayaran telah diterima pada percobaan pembayaran sebelumnya. Pesanan memerlukan peninjauan atau rekonsiliasi manual dan pengiriman top-up belum dikonfirmasi atau dijalankan otomatis. Jangan melakukan pembayaran ulang atau membuat pesanan duplikat hingga peninjauan selesai; silakan hubungi tim dukungan dengan menyertakan nomor pesanan Anda.',
     };
   }
 
@@ -577,7 +588,9 @@ export function buildOrderTimelineSteps(order: OrderStatusSnapshot): TimelineSte
         : lateSettlement
           ? order.status === 'cancelled'
             ? 'Diterima (Setelah Dibatalkan)'
-            : 'Diterima (Setelah Kedaluwarsa)'
+            : order.status === 'expired'
+              ? 'Diterima (Setelah Kedaluwarsa)'
+              : 'Dilaporkan Diterima (Perlu Tinjauan)'
           : paymentPaid
             ? 'Lunas'
             : isPaymentFailed

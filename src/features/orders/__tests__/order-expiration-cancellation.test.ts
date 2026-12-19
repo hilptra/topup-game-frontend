@@ -554,4 +554,34 @@ describe('Phase 10.8.2 Late-Settlement Copy, Countdown Eligibility & Sync Safety
     assert.equal(shouldInvalidateOrderOnCancelError(new Error('Generic error')), false);
     assert.equal(shouldInvalidateOrderOnCancelError(null), false);
   });
+
+  it('Phase 10.9.3 GAP-3 menjaga konsistensi timeline, payment eligibility, dan non-payable copy pada order failed/pending dengan late_settlement_detected', () => {
+    for (const status of ['failed', 'pending'] as const) {
+      const lateOrder = makeOrder({
+        status,
+        payment_status: status === 'failed' ? 'failed' : 'expired',
+        top_up_status: null,
+        late_settlement_detected: true,
+        can_cancel: false,
+      });
+
+      const steps = buildOrderTimelineSteps(lateOrder);
+      assert.equal(steps[1].state, 'warning');
+      assert.equal(steps[1].statusText, 'Dilaporkan Diterima (Perlu Tinjauan)');
+      assert.doesNotMatch(steps[1].statusText, /Kedaluwarsa/i);
+      assert.equal(steps[2].state, 'warning');
+      assert.equal(steps[3].state, 'waiting');
+
+      const eligibility = getOrderPaymentEligibility(lateOrder);
+      assert.equal(eligibility.canAttemptPayment, false);
+
+      const nonPayable = getNonPayableOrderCopy(lateOrder);
+      assert.ok(nonPayable !== null);
+      assert.equal(nonPayable.variant, 'warning');
+      assert.match(nonPayable.description, /rekonsiliasi manual/i);
+      assert.match(nonPayable.description, /Jangan melakukan pembayaran ulang/i);
+
+      assert.equal(isOrderCountdownEligible(lateOrder), false);
+    }
+  });
 });

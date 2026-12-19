@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 104" fill="none">
+  <defs>
+    <linearGradient id="gvOrbitTop" x1="12" y1="88" x2="118" y2="10" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.9"/>
+      <stop offset="48%" stop-color="#C026D3"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+    <linearGradient id="gvOrbitBottom" x1="4" y1="30" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E879F9"/>
+      <stop offset="45%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="gvBodyLeft" x1="18" y1="84" x2="96" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9333EA"/>
+      <stop offset="35%" stop-color="#D946EF"/>
+      <stop offset="72%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#C4B5FD"/>
+    </linearGradient>
+    <linearGradient id="gvTopBar" x1="36" y1="14" x2="110" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E879F9"/>
+      <stop offset="55%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#C4B5FD"/>
+    </linearGradient>
+    <linearGradient id="gvBodyRight" x1="36" y1="90" x2="118" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="52%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="gvRimHighlight" x1="18" y1="54" x2="54" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0"/>
+      <stop offset="45%" stop-color="#E0F2FE" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="gvScreen" x1="28" y1="26" x2="108" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1042"/>
+      <stop offset="55%" stop-color="#09071C"/>
+      <stop offset="100%" stop-color="#062040"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Back upper-right orbital ring -->
+  <path
+    d="M44 16 C70 2 108 4 120 18 C126 25 123 36 112 43 C117 33 116 24 108 18 C95 9 69 9 44 16 Z"
+    fill="url(#gvOrbitTop)"
+  />
+
+  <!-- Dark controller inner silhouette -->
+  <path
+    d="M44 26 L98 26 C112 26 116 40 112 60 C108 78 96 86 78 88 L46 88 C29 88 22 76 24 56 C26 37 33 26 44 26 Z"
+    fill="url(#gvScreen)"
+  />
+
+  <!-- Left outer orbital swoosh -->
+  <path
+    d="M34 32 C10 56 2 76 10 89 C19 102 52 98 86 80 L76 74 C49 88 25 91 18 82 C13 75 18 59 38 38 Z"
+    fill="url(#gvOrbitBottom)"
+  />
+
+  <!-- Main G top + left curved body -->
+  <path
+    d="M52 14 L110 14 L98 30 L56 30 C44 30 37 37 35 50 C33 63 39 72 52 72 L66 72 L58 88 L44 88 C24 88 15 72 19 48 C22 27 34 14 52 14 Z"
+    fill="url(#gvBodyLeft)"
+  />
+
+  <!-- Top beveled plane accent -->
+  <path
+    d="M52 14 L110 14 L100 27 L55 27 C46 27 41 29 37 33 C40 21 45 14 52 14 Z"
+    fill="url(#gvTopBar)"
+  />
+
+  <!-- Specular upper-left edge highlight -->
+  <path
+    d="M21 49 C24 29 36 16 54 16 L82 16"
+    stroke="url(#gvRimHighlight)"
+    stroke-width="2.4"
+    stroke-linecap="round"
+  />
+
+  <!-- Right blue-cyan G hook & lower wing -->
+  <path
+    d="M66 51 L107 51 C116 51 119 57 116 68 C111 86 98 96 76 96 L38 96 L48 80 L76 80 C90 80 97 75 99 66 L76 66 L66 51 Z"
+    fill="url(#gvBodyRight)"
+  />
+  <path
+    d="M107 51 C114 51 118 56 116 65 C113 79 102 90 82 94 C98 86 106 75 107 62 C107 57 104 54 98 54 L107 51 Z"
+    fill="#38BDF8"
+    fill-opacity="0.7"
+  />
+
+  <!-- Crisp White D-Pad (Left) -->
+  <path
+    d="M51 42 H58 V49 H65 V56 H58 V63 H51 V56 H44 V49 H51 Z"
+    fill="#F8FAFC"
+  />
+
+  <!-- Crisp White Diamond Action Buttons (Right) -->
+  <circle cx="96" cy="40" r="3.9" fill="#F8FAFC"/>
+  <circle cx="105" cy="48.5" r="3.9" fill="#F8FAFC"/>
+  <circle cx="87" cy="48.5" r="3.9" fill="#F8FAFC"/>
+  <circle cx="96" cy="57" r="3.9" fill="#F8FAFC"/>
+</svg>

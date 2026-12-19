@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { BrandLogo } from '@/components/brand/brand-logo';
 import {
   Activity,
   ChevronLeft,
@@ -68,21 +69,13 @@ export function AdminSidebar({
         <Link
           href="/admin"
           onClick={onCloseMobile}
-          className="flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          className="group flex min-w-0 items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-indigo-500 to-violet-600 text-white shadow-glow-primary">
-            <Gamepad2 className="h-5 w-5" aria-hidden="true" />
-          </span>
-          {(!collapsed || isMobile) && (
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-foreground">
-                Topup<span className="text-cyan-400">Admin</span>
-              </p>
-              <p className="truncate text-[11px] text-muted-foreground">
-                Control Center
-              </p>
-            </div>
-          )}
+          <BrandLogo
+            variant="admin"
+            size="sm"
+            showWordmark={!collapsed || isMobile}
+          />
         </Link>
 
         {isMobile ? (

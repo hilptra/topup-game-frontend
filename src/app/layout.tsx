@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'TopupGame — Platform Top Up Game Modern & Terpercaya',
+  title: 'GAMEVO STORE — Platform Top Up Game Modern & Terpercaya',
   description:
     'Platform top up game modern dengan transaksi cepat, harga transparan, dan riwayat pesanan terpantau.',
 };

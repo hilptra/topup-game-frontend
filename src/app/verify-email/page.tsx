@@ -89,7 +89,7 @@ function VerifyEmailContent() {
   return (
     <AuthShell
       title="Verifikasi Alamat Email"
-      subtitle="Konfirmasi kepemilikan email akun TopupGame Anda sebelum melanjutkan."
+      subtitle="Konfirmasi kepemilikan email akun GAMEVO STORE Anda sebelum melanjutkan."
     >
       <Card>
         <CardContent className="space-y-5 p-5 sm:p-8">
@@ -164,7 +164,7 @@ function VerifyEmailContent() {
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
                     {effectivePhase === 'already_verified'
                       ? 'Alamat email Anda sebelumnya sudah berstatus terverifikasi.'
-                      : 'Alamat email Anda kini telah terverifikasi dan aktif pada akun TopupGame.'}
+                      : 'Alamat email Anda kini telah terverifikasi dan aktif pada akun GAMEVO STORE.'}
                   </p>
                 </div>
               </div>

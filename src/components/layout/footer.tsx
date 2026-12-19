@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
+import { BrandLogo } from '@/components/brand/brand-logo';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 
 export function Footer() {
@@ -14,14 +15,9 @@ export function Footer() {
           <div className="space-y-2">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+              className="group inline-flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-linear-to-br from-indigo-500 to-violet-600 text-white">
-                <Gamepad2 className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span className="text-base font-bold tracking-tight text-foreground">
-                Topup<span className="text-cyan-400">Game</span>
-              </span>
+              <BrandLogo size="sm" />
             </Link>
             <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
               Platform top-up voucher &amp; kredit game modern dengan validasi pesanan aman dan status transaksi transparan.
@@ -70,7 +66,7 @@ export function Footer() {
         </div>
 
         <div className="mt-6 flex flex-col gap-2 border-t border-border/80 pt-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} TopupGame. Seluruh hak cipta dilindungi.</p>
+          <p>© {new Date().getFullYear()} GAMEVO STORE. Seluruh hak cipta dilindungi.</p>
           <p className="inline-flex items-center gap-1.5 text-slate-400">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
             <span>Koneksi API terenkripsi &amp; verifikasi server-side</span>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Menu } from 'lucide-react';
+import { BrandLogo } from '@/components/brand/brand-logo';
 import { AdminSidebar } from '@/features/admin/components/admin-sidebar';
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -66,9 +67,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
-          <span className="text-sm font-bold tracking-tight text-foreground">
-            Topup<span className="text-cyan-400">Admin</span>
-          </span>
+          <BrandLogo variant="admin" size="sm" />
           <div className="w-10" aria-hidden="true" />
         </header>
 

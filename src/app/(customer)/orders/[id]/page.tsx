@@ -325,12 +325,12 @@ function OrderConfirmationContent() {
         <Card>
           <CardContent className="space-y-6">
             {/* Invoice Header */}
-            <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-start sm:justify-between">
-              <div className="flex items-start gap-3.5">
+            <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+              <div className="flex min-w-0 flex-1 items-start gap-3.5">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400">
                   <Receipt className="h-6 w-6" aria-hidden="true" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wider text-cyan-400">
                     Ringkasan Pesanan
                   </p>
@@ -345,26 +345,29 @@ function OrderConfirmationContent() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={statusMeta.badgeVariant} className="w-fit shrink-0">
-                  {order.status === 'cancelled' || order.status === 'expired' ? (
-                    <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                  ) : (
-                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  <span>{statusMeta.label}</span>
-                </Badge>
-
-                {isSimulatedTopUp(order) && (
-                  <Badge variant="neutral" className="w-fit shrink-0">
-                    <span>{SIMULATION_DEMO_BADGE_LABEL}</span>
+              <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
+                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                  <Badge variant={statusMeta.badgeVariant} className="w-fit shrink-0">
+                    {order.status === 'cancelled' || order.status === 'expired' ? (
+                      <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{statusMeta.label}</span>
                   </Badge>
-                )}
+
+                  {isSimulatedTopUp(order) && (
+                    <Badge variant="neutral" className="w-fit shrink-0">
+                      <span>{SIMULATION_DEMO_BADGE_LABEL}</span>
+                    </Badge>
+                  )}
+                </div>
 
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
+                  className="whitespace-nowrap"
                   onClick={() => {
                     void manualRefresh();
                   }}
@@ -564,47 +567,62 @@ function OrderConfirmationContent() {
               </Alert>
             )}
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              {canAttemptPayment && (
-                <Link
-                  href={buildPostOrderPaymentUrl(order.id, effectiveGameSlug)}
-                  className="hidden min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 md:inline-flex"
+            <div className="space-y-3">
+              {(canAttemptPayment || showCancelButton) && (
+                <div
+                  className={
+                    canAttemptPayment && showCancelButton
+                      ? 'grid grid-cols-1 gap-3 md:grid-cols-2'
+                      : canAttemptPayment
+                        ? 'hidden gap-3 md:grid md:grid-cols-1'
+                        : 'grid grid-cols-1 gap-3'
+                  }
                 >
-                  <CreditCard className="h-4 w-4" aria-hidden="true" />
-                  <span>Lanjutkan ke Pembayaran</span>
+                  {canAttemptPayment && (
+                    <Link
+                      href={buildPostOrderPaymentUrl(order.id, effectiveGameSlug)}
+                      className="hidden min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-5 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 md:inline-flex"
+                    >
+                      <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Lanjutkan ke Pembayaran</span>
+                    </Link>
+                  )}
+                  {showCancelButton && (
+                    <CancelOrderButton
+                      orderId={order.id}
+                      orderNumber={order.order_number}
+                      size="lg"
+                      className="w-full whitespace-nowrap"
+                      onSuccess={(_updated, message) => {
+                        setActionFeedback({ variant: 'success', message });
+                      }}
+                      onError={(message) => {
+                        setActionFeedback({ variant: 'error', message });
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Link
+                  href="/orders"
+                  className={
+                    canAttemptPayment
+                      ? 'inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border-strong bg-surface-elevated px-5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400'
+                      : 'inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-5 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400'
+                  }
+                >
+                  <Receipt className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Daftar Pesanan</span>
                 </Link>
-              )}
-              {showCancelButton && (
-                <CancelOrderButton
-                  orderId={order.id}
-                  orderNumber={order.order_number}
-                  size="lg"
-                  className="flex-1"
-                  onSuccess={(_updated, message) => {
-                    setActionFeedback({ variant: 'success', message });
-                  }}
-                  onError={(message) => {
-                    setActionFeedback({ variant: 'error', message });
-                  }}
-                />
-              )}
-              <Link
-                href="/orders"
-                className={
-                  canAttemptPayment
-                    ? 'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface-elevated px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400'
-                    : 'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400'
-                }
-              >
-                <Receipt className="h-4 w-4" aria-hidden="true" />
-                <span>Daftar Pesanan</span>
-              </Link>
-              <Link
-                href="/"
-                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-border-strong bg-surface-elevated px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-              >
-                <span>Kembali ke Katalog</span>
-              </Link>
+                <Link
+                  href="/"
+                  className="inline-flex min-h-11 w-full items-center justify-center whitespace-nowrap rounded-xl border border-border-strong bg-surface-elevated px-5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                >
+                  <span>Kembali ke Katalog</span>
+                </Link>
+              </div>
             </div>
           </CardContent>
         </Card>

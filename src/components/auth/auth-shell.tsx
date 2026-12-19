@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Gamepad2, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { BrandLogo } from '@/components/brand/brand-logo';
 import { Badge } from '@/components/ui/badge';
 
 interface AuthShellProps {
@@ -24,14 +25,9 @@ export default function AuthShell({
         <div className="relative z-10 flex items-center justify-between gap-4">
           <Link
             href="/"
-            className="group flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="group flex items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-indigo-500 to-violet-600 text-white shadow-[0_6px_20px_-4px_rgba(99,102,241,0.5)] transition-transform group-hover:scale-105">
-              <Gamepad2 className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="text-xl font-bold tracking-tight text-foreground">
-              Topup<span className="text-cyan-400">Game</span>
-            </span>
+            <BrandLogo size="lg" />
           </Link>
 
           <Badge variant="primary" className="hidden sm:inline-flex">
@@ -83,7 +79,7 @@ export default function AuthShell({
 
         {/* Footer info */}
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-border/80 pt-5 text-xs text-muted-foreground">
-          <p>© {new Date().getFullYear()} TopupGame. Hak cipta dilindungi.</p>
+          <p>© {new Date().getFullYear()} GAMEVO STORE. Hak cipta dilindungi.</p>
           <div className="flex items-center gap-4">
             <Link
               href="/"

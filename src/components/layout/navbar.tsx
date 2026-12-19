@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Gamepad2,
   Loader2,
   LogOut,
   Menu,
@@ -13,6 +12,7 @@ import {
   User as UserIcon,
   X,
 } from 'lucide-react';
+import { BrandLogo } from '@/components/brand/brand-logo';
 import { useAuth, useLogoutAction } from '@/features/auth/hooks/use-auth';
 
 export function Navbar() {
@@ -74,14 +74,9 @@ export function Navbar() {
           <Link
             href="/"
             onClick={closeMobileMenu}
-            className="group flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="group flex items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-indigo-500 to-violet-600 text-white shadow-[0_6px_18px_-4px_rgba(99,102,241,0.5)] transition-transform group-hover:scale-105">
-              <Gamepad2 className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="text-lg font-bold tracking-tight text-foreground">
-              Topup<span className="text-cyan-400">Game</span>
-            </span>
+            <BrandLogo size="md" />
           </Link>
 
           <div className="hidden items-center gap-1 md:flex">

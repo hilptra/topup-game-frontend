@@ -1,6 +1,7 @@
 'use client';
 
-import { AlertTriangle, Gamepad2, Home, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Home, RotateCcw } from 'lucide-react';
+import { BrandLogo } from '@/components/brand/brand-logo';
 
 interface GlobalErrorProps {
   error: Error & { digest?: string };
@@ -15,13 +16,8 @@ export default function GlobalError({ error: _error, reset }: GlobalErrorProps) 
       <body className="min-h-screen bg-[#070b14] font-sans text-slate-50 antialiased">
         <main className="mx-auto flex min-h-screen max-w-4xl flex-col items-center justify-center px-4 py-12 sm:px-6">
           <div className="w-full max-w-lg rounded-2xl border border-rose-500/30 bg-[#0e1525] p-8 text-center shadow-[0_10px_30px_-10px_rgba(2,6,23,0.75)]">
-            <div className="mb-5 flex items-center justify-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
-                <Gamepad2 className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="text-lg font-bold tracking-tight text-white">
-                Topup<span className="text-cyan-400">Game</span>
-              </span>
+            <div className="mb-5 flex items-center justify-center">
+              <BrandLogo size="md" />
             </div>
 
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400">

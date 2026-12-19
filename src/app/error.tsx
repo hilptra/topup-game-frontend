@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { AlertTriangle, Gamepad2, Home, Receipt, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Home, Receipt, RotateCcw } from 'lucide-react';
+import { BrandLogo } from '@/components/brand/brand-logo';
 import { Button } from '@/components/ui/button';
 import { StatePanel } from '@/components/ui/state-panel';
 
@@ -19,14 +20,9 @@ export default function ErrorPage({ error: _error, reset }: RootErrorProps) {
         <div className="mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="group inline-flex items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-indigo-500 to-violet-600 text-white shadow-[0_6px_18px_-4px_rgba(99,102,241,0.5)]">
-              <Gamepad2 className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="text-lg font-bold tracking-tight text-foreground">
-              Topup<span className="text-cyan-400">Game</span>
-            </span>
+            <BrandLogo size="md" />
           </Link>
         </div>
       </header>

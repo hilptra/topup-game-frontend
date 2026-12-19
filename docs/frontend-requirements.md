@@ -56,6 +56,7 @@ POST   /games/{game}/validate-account
 GET    /orders
 POST   /orders
 GET    /orders/{order}
+POST   /orders/{order}/cancel
 
 POST   /payments
 POST   /webhooks/payment   (dipanggil Midtrans, bukan dari frontend)
@@ -169,14 +170,17 @@ src/
 
 Bagian ini menyelaraskan spesifikasi MVP awal di atas dengan kondisi implementasi repository `topup-game-frontend` saat ini (**Target Portfolio Status:** `READY FOR PORTFOLIO DEMONSTRATION WITH LIMITATIONS`):
 
-- **Route Checkout Aktual:** Route checkout menggunakan `/checkout` (`src/app/checkout/page.tsx`) dengan query parameter `?game=<slug>&product=<id>`, **bukan** `/checkout/[productId]`.
-- **Halaman Customer Aktual (`src/app/`):** `/`, `/games/[slug]`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/checkout`, `/payment/[orderId]`, `/orders`, `/orders/[id]`, `/profile`.
-- **Admin Panel (8 Halaman Aktual di `src/app/admin/`):** Scope admin yang pada MVP berada di luar scope kini telah diimplementasikan sebanyak 8 halaman:
+- **Route Group & Checkout Aktual:** Halaman utama dan transaksi pelanggan kini dikelompokkan dalam route group `(customer)` (`src/app/(customer)/`, dilengkapi `layout.tsx`, `loading.tsx`, dan `games/[slug]/loading.tsx` agar `AppShell` tetap persisten saat navigasi). Route checkout menggunakan `/checkout` (`src/app/(customer)/checkout/page.tsx`) dengan query parameter `?game=<slug>&product=<id>`, **bukan** `/checkout/[productId]`.
+- **Halaman Customer & Auth Aktual (12 Routes di `src/app/`):** `/`, `/games/[slug]`, `/login`, `/register`, **`/verify-email`**, `/forgot-password`, `/reset-password`, `/checkout`, `/payment/[orderId]`, `/orders`, `/orders/[id]`, `/profile`.
+- **Branding `GAMEVO STORE` & Animated Hero:** Menggunakan komponen logo **`BrandLogo`** (`src/components/brand/brand-logo.tsx`, `src/app/icon.svg`, `public/images/brand/gamevo-mark.svg`) serta hero homepage **`FloatingGameLogos`** (4 baris animasi CSS marquee bolak-balik dengan support `prefers-reduced-motion`, `50svh` di mobile agar katalog langsung terlihat, `calc(100svh - 4rem)` di desktop, dan area navbar bersih tanpa tumpang tindih).
+- **Email Verification UI (`verify-email/page.tsx`, `EmailVerificationBanner`, `email-verification.ts`):** Mendukung konfirmasi manual signed verification URL tanpa Bearer token, cooldown resend berbasis header `Retry-After` dari `src/lib/axios.ts`, reset status saat email profil berubah, serta sinkronisasi lintas tab lewat `AuthProvider`.
+- **Order Expiration Countdown, Manual Cancellation, & Late Settlement UI:** Halaman `/orders/[id]` dan `/payment/[orderId]` menampilkan `OrderCountdown` berbasis `expires_at` server (terpisah dari eligibilitas cancel), tombol `CancelOrderButton` (`POST /api/orders/{order}/cancel`) sesuai `can_cancel`, serta peringatan *late settlement* (`order-expiration.ts`, `payment-flow.ts`) ketika pembayaran terlambat masuk pada order `cancelled`/`expired`.
+- **Admin Panel (8 Halaman Aktual di `src/app/admin/`):** Scope admin (`GAMEVO ADMIN`) yang pada MVP berada di luar scope kini telah diimplementasikan sebanyak 8 halaman:
   1. `/admin` (Dashboard)
   2. `/admin/games`
   3. `/admin/products`
-  4. `/admin/orders`
-  5. `/admin/payments`
+  4. `/admin/orders` *(termasuk filter `cancelled`, info kedaluwarsa/pembatalan, & warning late settlement)*
+  5. `/admin/payments` *(termasuk `snap_session_expires_at` & penanda `late_settlement_requires_review`)*
   6. `/admin/top-ups`
   7. `/admin/users`
   8. `/admin/audit-logs`
@@ -185,5 +189,5 @@ Bagian ini menyelaraskan spesifikasi MVP awal di atas dengan kondisi implementas
 - **Autentikasi Aktual:** Menggunakan **Bearer token Laravel Sanctum** yang disimpan di `localStorage` browser dengan key `'token'` (`src/lib/token-storage.ts`), disisipkan lewat Axios interceptor (`src/lib/axios.ts`), dan disinkronkan oleh `AuthProvider` (`src/components/providers/auth-provider.tsx`) — **bukan** `httpOnly` cookie.
 - **Transparansi Simulasi Demo (`is_simulated`):** Menggunakan helper `isSimulatedTopUp()` (`src/features/orders/utils/order-display.ts`) yang memeriksa `is_simulated === true` secara ketat untuk menampilkan badge `Simulasi Demo` dan pemberitahuan simulasi hanya pada transaksi mock/simulasi tanpa false positive pada transaksi historis/non-simulasi.
 - **Midtrans & Security Headers:** Integrasi Midtrans hanya menggunakan **Sandbox** (`app.sandbox.midtrans.com` & `api.sandbox.midtrans.com`). Security headers dikonfigurasi di `next.config.ts` dan `src/lib/security-headers.ts` (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`), sedangkan **Content Security Policy (CSP) masih berstatus `Content-Security-Policy-Report-Only`** (belum enforced).
-- **Quality Gates, Testing, & Batasan Verifikasi:** GitHub Actions CI (`.github/workflows/ci.yml`) menjalankan `next typegen`, `tsc --noEmit`, ESLint (`pnpm lint`), 12 unit test suite berbasis `node --test`, dan production build (`pnpm build`). **Catatan keterbatasan:** belum seluruh halaman menjalani automated browser E2E test menyeluruh.
-- **Dokumen Terkait:** [README Frontend](../README.md) dan [Design Notes](design.md).
+- **Quality Gates, Testing, & Batasan Verifikasi:** GitHub Actions CI (`.github/workflows/ci.yml`) menjalankan `next typegen`, `tsc --noEmit`, ESLint (`pnpm lint`), **14 unit test suite** berbasis `node --test`, dan production build (`pnpm build`). **Catatan keterbatasan:** belum tersedia automated browser E2E test suite di CI untuk seluruh skenario interaktif.
+- **Dokumen Terkait:** [README Frontend](../README.md), [Design Notes](design.md), dan [Hero Floating Logos Sources](../public/images/hero-logos/SOURCES.md).

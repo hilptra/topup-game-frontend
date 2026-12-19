@@ -1,10 +1,10 @@
-# TopUp Game — Frontend Web Application
+# GAMEVO STORE (TopUp Game) — Frontend Web Application
 
 > **Status Proyek:** **`READY FOR PORTFOLIO DEMONSTRATION WITH LIMITATIONS`**
 >
-> Frontend ini terhubung ke backend Laravel + **Midtrans Snap Sandbox** dan menampilkan status fulfillment simulasi **`MockTopUpProvider`** secara transparan. Proyek ini **belum siap produksi** untuk transaksi nyata dengan vendor eksternal.
+> Frontend **GAMEVO STORE** ini terhubung ke backend Laravel + **Midtrans Snap Sandbox** dan menampilkan status fulfillment simulasi **`MockTopUpProvider`** secara transparan. Proyek ini **belum siap produksi** untuk transaksi nyata dengan vendor eksternal.
 
-Aplikasi web **Next.js App Router** (React 19 + TypeScript) untuk storefront pelanggan dan Admin Panel **TopUp Game**, lengkap dengan pemisahan status pembayaran vs status top-up, integrasi popup Midtrans Snap Sandbox, serta indikator transparansi simulasi demo.
+Aplikasi web **Next.js App Router** (React 19 + TypeScript) untuk storefront pelanggan (**GAMEVO STORE**) dan Admin Panel (**GAMEVO ADMIN**), lengkap dengan verifikasi email terantre, countdown kedaluwarsa & pembatalan order, pemisahan status pembayaran vs status top-up, integrasi popup Midtrans Snap Sandbox, serta indikator transparansi simulasi demo.
 
 ---
 
@@ -25,7 +25,7 @@ Aplikasi web **Next.js App Router** (React 19 + TypeScript) untuk storefront pel
 
 ## A. Ringkasan Proyek
 
-- Menyediakan antarmuka **Customer** untuk menjelajah katalog game, memvalidasi format akun game, melakukan checkout, membayar melalui **Midtrans Snap Sandbox**, dan memantau progres order serta status top-up secara real-time (polling otomatis).
+- Menyediakan antarmuka **Customer (`GAMEVO STORE`)** untuk menjelajah katalog game, memvalidasi format akun game, melakukan checkout, memantau countdown pembayaran / membatalkan pesanan yang belum dibayar, membayar melalui **Midtrans Snap Sandbox**, memverifikasi email akun, dan memantau progres order serta status top-up secara real-time (polling otomatis).
 - Menyediakan **Admin Panel** (8 halaman) untuk analitik dashboard, manajemen Game dan Product, serta pemantauan Orders, Payments, Top-Up Transactions, Users, dan Audit Logs.
 - Menampilkan transparansi **`Simulasi Demo`** hanya saat backend mengonfirmasi `is_simulated === true`.
 
@@ -52,11 +52,13 @@ Terverifikasi dari [`package.json`](package.json):
 
 ## C. Arsitektur Frontend
 
-- **Next.js App Router (`src/app/`):** Mengatur layout, route pages, loading boundary Admin (`src/app/admin/loading.tsx`), serta guard autentikasi client-side (`RequireAuth` dan `RequireAdmin`).
+- **Next.js App Router & Route Group (`src/app/`):** Route customer dikelompokkan dalam `(customer)` (`src/app/(customer)/layout.tsx`, `loading.tsx`, dan `games/[slug]/loading.tsx`) untuk menjaga `AppShell` tetap persisten saat navigasi, dipadukan dengan `Admin` (`src/app/admin/loading.tsx`) serta guard autentikasi client-side (`RequireAuth` dan `RequireAdmin`).
+- **Branding & Animated Hero (`src/components/brand/`, `src/components/home/`):** Komponen logo **`BrandLogo`** (`GAMEVO STORE` / `GAMEVO ADMIN` beserta `src/app/icon.svg` dan `public/images/brand/gamevo-mark.svg`) serta **`FloatingGameLogos`** pada hero homepage (4 baris animasi logo game CSS marquee bolak-balik yang menghormati `prefers-reduced-motion`, dengan area navbar bersih tanpa tumpang tindih dan transisi warna menyatu ke `GlobalAnimatedBackground`).
+- **Prefetching & Cache Tuning (`GameCard`, `use-catalog.ts`):** `GameCard` melakukan prefetch route detail game dan data produk, sementara hook TanStack Query (`use-catalog.ts`) menyesuaikan `staleTime`/`gcTime` untuk mempercepat navigasi katalog.
 - **Feature-Based Modules (`src/features/`):** Terorganisasi menjadi lima modul domain: `admin`, `auth`, `catalog`, `orders`, dan `payments` (masing-masing berisi `components`, `hooks`, `services`, `utils`, `validations`, dan `__tests__`).
 - **Shared Components & Utilities (`src/components/`, `src/lib/`):** UI primitives (`Badge`, `Button`, `Card`, `Alert`, `Dialog`, `StatePanel`), query keys terstruktur (`src/lib/query-keys.ts`), dan helper format.
-- **API Client (`src/lib/axios.ts`):** Axios instance dengan timeout `15.000 ms`, pembatalan request (`signal`), serta pemetaan error terstandar (`ApiError`).
-- **Autentikasi & Session Handling (`src/lib/token-storage.ts`):** Menggunakan **Bearer token Laravel Sanctum** yang disimpan di **`localStorage`** browser dengan key `'token'` (bukan httpOnly cookie) dan disinkronkan antar-tab melalui event `storage`. Token disisipkan via interceptor Axios.
+- **API Client (`src/lib/axios.ts`):** Axios instance dengan timeout `15.000 ms`, pembatalan request (`signal`), pembacaan header `Retry-After` pada HTTP `429`, serta pemetaan error terstandar (`ApiError`).
+- **Autentikasi & Cross-Tab Synchronization (`src/lib/token-storage.ts`, `AuthProvider`):** Menggunakan **Bearer token Laravel Sanctum** yang disimpan di **`localStorage`** browser dengan key `'token'` (bukan httpOnly cookie), disisipkan via interceptor Axios, dan menyinkronkan perubahan status login maupun verifikasi email antar-tab melalui event `storage`.
 - **Data Fetching & Smart Polling (`src/features/orders/`):** Halaman detail order dan pembayaran melakukan polling otomatis setiap **3 detik** (maksimal **2 menit**) untuk status transisional (`pending`, `paid`, `processing`) sebelum berhenti otomatis.
 - **Validasi Form:** Skema **Zod** + **React Hook Form** untuk form login/register, validasi checkout (termasuk aturan `requires_server_id`), dan CRUD Game/Product Admin.
 - **Security Headers & CSP (`next.config.ts`, `src/lib/security-headers.ts`):** Menerapkan `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy`, dan `Content-Security-Policy-Report-Only` yang hanya mengizinkan origin Midtrans Sandbox dan origin backend API.
@@ -65,20 +67,20 @@ Terverifikasi dari [`package.json`](package.json):
 
 ## D. Fitur Utama
 
-### 1. Customer Storefront
-- **Authentication:** Registrasi, login, logout, lupa password, reset password, serta proteksi route pelanggan.
-- **Catalog & Game Detail:** Daftar game dengan filter platform/genre/tag & pencarian, serta detail produk per game beserta harga dan tipe produk.
+### 1. Customer Storefront (`GAMEVO STORE`)
+- **Authentication & Queued Email Verification:** Registrasi, login, logout, lupa password, reset password, proteksi route pelanggan, halaman `/verify-email` (konfirmasi manual signed URL tanpa mewajibkan Bearer token), `EmailVerificationBanner`, resend cooldown berbasis `Retry-After`, reset verifikasi otomatis saat mengganti email profil, serta sinkronisasi profil lintas tab.
+- **Animated Hero & Catalog (`/` & `/games/[slug]`):** Hero homepage dengan 4 baris `FloatingGameLogos` (`50svh` di mobile agar katalog game langsung terlihat di layar awal, `calc(100svh - 4rem)` di desktop), daftar game dengan filter platform/genre/tag & pencarian, serta detail produk per game beserta harga dan tipe produk.
 - **Checkout & Validasi Akun:** Pemilihan produk, pengisian User ID dan Server ID (kondisional sesuai konfigurasi game), validasi format via backend, dan pembuatan order.
-- **Midtrans Sandbox Payment:** Pemuatan script Midtrans Snap Sandbox (memblokir Server Key di frontend) dan pemantauan status pembayaran.
-- **Order History & Detail:** Daftar pesanan dan halaman detail yang memisahkan **Status Pembayaran** vs **Status Top-Up** serta penjelasan edge case (paid-but-failed, late settlement, refund after success).
-- **Profile:** Lihat profil, ubah data profil, dan ganti password.
+- **Midtrans Sandbox Payment, Order Countdown, & Pembatalan Manual:** Pemuatan script Midtrans Snap Sandbox (memblokir Server Key di frontend), tampilan hitung mundur batas waktu pembayaran (`OrderCountdown` berbasis `expires_at` server, terpisah dari eligibilitas cancel), serta tombol pembatalan manual (`CancelOrderButton`, `POST /api/orders/{order}/cancel`) yang menghormati `can_cancel`.
+- **Order History, Detail, & Late Settlement Notice:** Daftar pesanan dan halaman detail yang memisahkan **Status Pembayaran** vs **Status Top-Up**, status `cancelled`/`expired`, penjelasan edge case (paid-but-failed, *late settlement requires review*, refund after success), dan badge **`Simulasi Demo`**.
+- **Profile:** Lihat profil, ubah data profil (memicu ulang verifikasi bila email berubah), dan ganti password.
 
-### 2. Admin Panel
+### 2. Admin Panel (`GAMEVO ADMIN`)
 - **Dashboard:** Ringkasan order, pendapatan, transaksi yang membutuhkan rekonsiliasi, tren transaksi, dan aktivitas admin terbaru.
 - **Games Management:** Daftar, tambah, edit, aktif/nonaktif, dan hapus game (terproteksi jika memiliki produk/order).
 - **Products Management:** Daftar, filter, tambah, edit, aktif/nonaktif, dan hapus produk beserta `base_price` internal.
-- **Orders Management (Read-Only):** Pencarian, filter status order/payment/top-up/rekonsiliasi/tanggal, dan modal detail order lengkap dengan percobaan pembayaran.
-- **Payments Management (Read-Only):** Monitoring percobaan pembayaran Midtrans, filter metode/status/rekonsiliasi, dan alasan rekonsiliasi.
+- **Orders Management (Read-Only):** Pencarian, filter status order (termasuk `cancelled`), payment, top-up, rekonsiliasi, & tanggal; modal detail menampilkan `expires_at`, `cancelled_at`, `cancellation_reason`, serta peringatan *late settlement*.
+- **Payments Management (Read-Only):** Monitoring percobaan pembayaran Midtrans, `snap_session_expires_at`, filter metode/status/rekonsiliasi, serta indikator `late_settlement_requires_review`.
 - **Top-Up Transactions (Read-Only):** Monitoring eksekusi provider, `provider_reference_id`, jumlah percobaan, dan indikator rekonsiliasi.
 - **Users Management (Read-Only):** Daftar pengguna, status verifikasi, jumlah order, dan total spending.
 - **Audit Logs (Read-Only):** Jejak aktivitas admin dengan filter aksi, admin, dan rentang tanggal.
@@ -131,21 +133,24 @@ Terverifikasi dari [`package.json`](package.json):
 
 Terverifikasi langsung dari struktur [`src/app/`](src/app):
 
-### Customer & Public Routes
+### Customer & Public Routes (12 Routes)
+
+Halaman utama, game, checkout, pembayaran, riwayat order, dan profil berada pada route group `src/app/(customer)/`, sementara auth & verifikasi email berada langsung di `src/app/`:
 
 | Route | Fungsi |
 | --- | --- |
-| `/` | Halaman utama & katalog game |
+| `/` | Halaman utama (hero `GAMEVO STORE` & `FloatingGameLogos`) serta katalog game |
 | `/games/[slug]` | Detail game, daftar produk, & filter |
 | `/login` | Login pengguna & admin |
 | `/register` | Registrasi akun customer baru |
+| `/verify-email` | Konfirmasi verifikasi email dari tautan signed backend |
 | `/forgot-password` | Permintaan tautan reset password |
 | `/reset-password` | Set ulang password dari tautan email |
 | `/checkout` | Pengisian akun game & konfirmasi buat order |
-| `/payment/[orderId]` | Pembayaran order via Midtrans Snap Sandbox |
+| `/payment/[orderId]` | Pembayaran order via Midtrans Snap Sandbox, countdown, & opsi batal |
 | `/orders` | Riwayat pesanan customer |
-| `/orders/[id]` | Detail transaksi, breakdown status, & timeline order |
-| `/profile` | Pengaturan profil & ganti password customer |
+| `/orders/[id]` | Detail transaksi, breakdown status, countdown/pembatalan, & timeline order |
+| `/profile` | Pengaturan profil, status/resend verifikasi email, & ganti password customer |
 
 ### Admin Routes (`/admin/*`)
 
@@ -176,7 +181,7 @@ pnpm exec tsc --noEmit
 # 3. ESLint check
 pnpm lint
 
-# 4. Unit tests (Node.js built-in test runner dengan experimental strip-types + alias hook)
+# 4. Unit tests (14 test files — Node.js built-in test runner dengan experimental strip-types + alias hook)
 node --experimental-strip-types \
   --import "data:text/javascript,import { registerHooks } from 'node:module'; import { existsSync } from 'node:fs'; import { pathToFileURL } from 'node:url'; import { resolve } from 'node:path'; registerHooks({ resolve(specifier, ctx, next) { if (specifier.startsWith('@/')) { const base = resolve('src', specifier.slice(2)); for (const candidate of [base + '.ts', base + '.tsx', base + '/index.ts', base]) { if (existsSync(candidate)) return next(pathToFileURL(candidate).href, ctx); } } return next(specifier, ctx); } });" \
   --test \
@@ -188,7 +193,9 @@ node --experimental-strip-types \
   src/features/admin/top-ups/__tests__/admin-top-ups.test.ts \
   src/features/admin/users/__tests__/admin-users.test.ts \
   src/features/admin/__tests__/admin-dashboard.test.ts \
+  src/features/auth/__tests__/email-verification.test.ts \
   src/features/catalog/__tests__/catalog-metadata.test.ts \
+  src/features/orders/__tests__/order-expiration-cancellation.test.ts \
   src/features/orders/__tests__/order-phase-4-6.test.ts \
   src/features/payments/__tests__/payment-phase-4-6.test.ts \
   src/lib/__tests__/security-headers.test.ts
@@ -209,7 +216,7 @@ pnpm build
 4. **IAK belum terhubung ke fulfillment:** Hanya disiapkan di backend sebagai fondasi integrasi masa depan.
 5. **Pembayaran hanya Midtrans Sandbox:** Bukan jalur pembayaran produksi.
 6. **CSP masih dalam mode `Content-Security-Policy-Report-Only`:** Belum beralih ke mode enforcing.
-7. **Browser visual verification belum lengkap:** Halaman utama admin telah ditinjau sebelumnya, namun smoke test visual live browser untuk indikator baru `Simulasi Demo` dan seluruh skenario Midtrans Snap masih belum lengkap.
+7. **Automated browser E2E di CI belum tersedia:** Alur email verification (Mailpit), countdown/cancel order, dan responsivitas hero `GAMEVO STORE` telah diverifikasi secara lokal via browser, namun proyek belum menjalankan suite browser E2E otomatis di CI maupun pengujian seluruh variasi skenario interaktif Midtrans Snap.
 
 ---
 
@@ -218,3 +225,4 @@ pnpm build
 - [Design Guide](docs/design.md) — Aturan visual, tipografi, dan copywriting UI/UX.
 - [Frontend Requirements (Historical MVP Spec)](docs/frontend-requirements.md) — Catatan spesifikasi awal frontend (sebagian cakupan awal sudah terlampaui oleh implementasi Admin Panel & auto-polling).
 - [Game Thumbnail Sources](public/images/games/SOURCES.md) — Atribusi sumber resmi 20 aset thumbnail katalog game.
+- [Hero Floating Logos Sources](public/images/hero-logos/SOURCES.md) — Atribusi sumber resmi 11 aset logo SVG/PNG animasi hero `FloatingGameLogos`.

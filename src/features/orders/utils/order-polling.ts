@@ -4,7 +4,12 @@ export const ORDER_POLL_INTERVAL_MS = 3_000;
 export const ORDER_POLL_MAX_DURATION_MS = 120_000;
 
 export function isOrderTerminal(status: OrderStatus): boolean {
-  return status === 'success' || status === 'failed' || status === 'expired';
+  return (
+    status === 'success' ||
+    status === 'failed' ||
+    status === 'expired' ||
+    status === 'cancelled'
+  );
 }
 
 export function isTransitionalOrder(

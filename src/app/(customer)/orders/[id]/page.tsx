@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import {
@@ -25,10 +25,13 @@ import { RequireAuth } from '@/features/auth/components/auth-guard';
 import { GameThumbnail } from '@/features/catalog/components/game-thumbnail';
 import { useGameDetailQuery } from '@/features/catalog/hooks/use-catalog';
 import { formatRupiah } from '@/features/catalog/utils/format-currency';
+import { CancelOrderButton } from '@/features/orders/components/cancel-order-button';
+import { OrderCountdown } from '@/features/orders/components/order-countdown';
 import { OrderStatusBreakdown } from '@/features/orders/components/order-status-breakdown';
 import { useOrderDetailWithPolling } from '@/features/orders/hooks/use-orders';
 import { buildPostOrderPaymentUrl } from '@/features/orders/utils/checkout-navigation';
 import {
+  type OrderStatusSnapshot,
   SIMULATION_DEMO_BADGE_LABEL,
   SIMULATION_DEMO_NOTICE,
   buildOrderTimelineSteps,
@@ -37,14 +40,18 @@ import {
   getOrderStatusMeta,
   isSimulatedTopUp,
 } from '@/features/orders/utils/order-display';
+import {
+  canCancelOrder,
+  getOrderPaymentEligibility,
+  isOrderCountdownEligible,
+} from '@/features/orders/utils/order-expiration';
 import { getApiErrorMessage, isApiError } from '@/lib/axios';
 import { parsePositiveIntParam } from '@/lib/utils';
-import type { Order } from '@/types';
 
 function OrderStatusTimeline({
   order,
 }: {
-  order: Pick<Order, 'status' | 'payment_status' | 'top_up_status'>;
+  order: OrderStatusSnapshot;
 }) {
   const steps = buildOrderTimelineSteps(order);
 
@@ -172,6 +179,10 @@ function OrderConfirmationContent() {
 
   const effectiveGameSlug = gameSlug || (order?.game_slug?.trim() ?? '');
   const { data: game } = useGameDetailQuery(effectiveGameSlug);
+  const [actionFeedback, setActionFeedback] = useState<{
+    variant: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   if (orderId === null) {
     return (
@@ -277,8 +288,13 @@ function OrderConfirmationContent() {
   const statusMeta = getOrderStatusMeta(order.status);
   const failureNotice = getOrderFailureNotice(order);
   const formattedCreatedAt = formatOrderTimestamp(order.created_at);
-
-  const hasPendingStickyCta = order.status === 'pending';
+  const formattedExpiresAt = formatOrderTimestamp(order.expires_at ?? null);
+  const formattedCancelledAt = formatOrderTimestamp(order.cancelled_at ?? null);
+  const showCountdown = isOrderCountdownEligible(order) && Boolean(order.expires_at);
+  const { canAttemptPayment, clientClockSuspectsExpired } =
+    getOrderPaymentEligibility(order);
+  const showCancelButton = canCancelOrder(order);
+  const hasPendingStickyCta = canAttemptPayment;
 
   return (
     <main
@@ -331,7 +347,11 @@ function OrderConfirmationContent() {
 
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={statusMeta.badgeVariant} className="w-fit shrink-0">
-                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                  {order.status === 'cancelled' || order.status === 'expired' ? (
+                    <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
                   <span>{statusMeta.label}</span>
                 </Badge>
 
@@ -387,6 +407,26 @@ function OrderConfirmationContent() {
             {isSimulatedTopUp(order) && (
               <Alert variant="info" title="Mode Simulasi Demo">
                 {SIMULATION_DEMO_NOTICE}
+              </Alert>
+            )}
+
+            {showCountdown && order.expires_at && (
+              <OrderCountdown
+                expiresAt={order.expires_at}
+                onExpire={() => manualRefresh(false)}
+              />
+            )}
+
+            {actionFeedback && (
+              <Alert
+                variant={actionFeedback.variant === 'success' ? 'success' : 'error'}
+                title={
+                  actionFeedback.variant === 'success'
+                    ? 'Pesanan Dibatalkan'
+                    : 'Pembatalan Gagal'
+                }
+              >
+                {actionFeedback.message}
               </Alert>
             )}
 
@@ -475,6 +515,26 @@ function OrderConfirmationContent() {
                   </dd>
                 </div>
               )}
+
+              {formattedExpiresAt && order.status === 'pending' && (
+                <div className="flex items-start justify-between gap-4">
+                  <dt className="text-muted-foreground">Batas Pembayaran</dt>
+                  <dd className="text-right font-medium text-amber-200">
+                    {formattedExpiresAt}
+                  </dd>
+                </div>
+              )}
+
+              {formattedCancelledAt && (order.status === 'cancelled' || order.status === 'expired') && (
+                <div className="flex items-start justify-between gap-4">
+                  <dt className="text-muted-foreground">
+                    {order.status === 'expired' ? 'Waktu Kedaluwarsa' : 'Waktu Dibatalkan'}
+                  </dt>
+                  <dd className="text-right font-medium text-slate-300">
+                    {formattedCancelledAt}
+                  </dd>
+                </div>
+              )}
             </dl>
 
             <div className="flex items-baseline justify-between">
@@ -487,19 +547,25 @@ function OrderConfirmationContent() {
               </span>
             </div>
 
-            {order.status === 'pending' && (
+            {canAttemptPayment && (
               <Alert
                 variant="warning"
                 role="status"
-                title="Pembayaran Belum Selesai"
+                title={
+                  clientClockSuspectsExpired
+                    ? 'Perkiraan Batas Waktu Lokal Tercapai'
+                    : 'Pembayaran Belum Selesai'
+                }
                 icon={<CreditCard className="h-4 w-4" />}
               >
-                Pesanan ini masih menunggu konfirmasi pembayaran. Lanjutkan ke halaman pembayaran untuk menyelesaikan transaksi melalui Midtrans Sandbox.
+                {clientClockSuspectsExpired
+                  ? 'Jam perangkat Anda menunjukkan batas waktu pembayaran telah lewat, namun status di server masih menunggu. Anda tetap dapat memeriksa status terbaru atau melanjutkan ke halaman pembayaran; server akan memverifikasi kelayakan secara resmi.'
+                  : 'Pesanan ini masih menunggu konfirmasi pembayaran. Lanjutkan ke halaman pembayaran untuk menyelesaikan transaksi melalui Midtrans Sandbox.'}
               </Alert>
             )}
 
-            <div className="flex flex-col gap-3 sm:flex-row">
-              {order.status === 'pending' && (
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              {canAttemptPayment && (
                 <Link
                   href={buildPostOrderPaymentUrl(order.id, effectiveGameSlug)}
                   className="hidden min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 md:inline-flex"
@@ -508,10 +574,24 @@ function OrderConfirmationContent() {
                   <span>Lanjutkan ke Pembayaran</span>
                 </Link>
               )}
+              {showCancelButton && (
+                <CancelOrderButton
+                  orderId={order.id}
+                  orderNumber={order.order_number}
+                  size="lg"
+                  className="flex-1"
+                  onSuccess={(_updated, message) => {
+                    setActionFeedback({ variant: 'success', message });
+                  }}
+                  onError={(message) => {
+                    setActionFeedback({ variant: 'error', message });
+                  }}
+                />
+              )}
               <Link
                 href="/orders"
                 className={
-                  order.status === 'pending'
+                  canAttemptPayment
                     ? 'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface-elevated px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400'
                     : 'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-500 to-violet-600 px-4 text-sm font-semibold text-white shadow-glow-primary transition-all hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400'
                 }

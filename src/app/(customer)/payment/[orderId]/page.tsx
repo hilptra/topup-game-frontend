@@ -26,10 +26,15 @@ import { RequireAuth } from '@/features/auth/components/auth-guard';
 import { GameThumbnail } from '@/features/catalog/components/game-thumbnail';
 import { useGameDetailQuery } from '@/features/catalog/hooks/use-catalog';
 import { formatRupiah } from '@/features/catalog/utils/format-currency';
+import { OrderCountdown } from '@/features/orders/components/order-countdown';
 import { OrderStatusBreakdown } from '@/features/orders/components/order-status-breakdown';
 import { useOrderDetailWithPolling } from '@/features/orders/hooks/use-orders';
 import { buildOrderDetailUrl } from '@/features/orders/utils/checkout-navigation';
 import { getOrderStatusMeta } from '@/features/orders/utils/order-display';
+import {
+  getOrderPaymentEligibility,
+  isOrderCountdownEligible,
+} from '@/features/orders/utils/order-expiration';
 import { useCreatePaymentMutation } from '@/features/payments/hooks/use-payments';
 import {
   getMidtransClientKey,
@@ -301,6 +306,12 @@ function PaymentPageContent() {
         showOrderDetailLink: true,
         showOrdersLink: true,
       });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.private.orderDetail(order.id),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.private.ordersListRoot(),
+      });
       void manualRefresh(true);
       return;
     }
@@ -317,6 +328,12 @@ function PaymentPageContent() {
         message: validationMessage,
         showOrderDetailLink: true,
         showOrdersLink: true,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.private.orderDetail(order.id),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.private.ordersListRoot(),
       });
       void manualRefresh(false);
       return;
@@ -438,6 +455,8 @@ function PaymentPageContent() {
   };
 
   const statusMeta = getOrderStatusMeta(order.status);
+  const showCountdown = isOrderCountdownEligible(order) && Boolean(order.expires_at);
+  const { clientClockSuspectsExpired } = getOrderPaymentEligibility(order);
   const nonPayableCopy = getNonPayableOrderCopy(order);
   const isPayable = !nonPayableCopy;
   const isActionBusy =
@@ -508,6 +527,13 @@ function PaymentPageContent() {
             </div>
 
             <OrderStatusBreakdown order={order} />
+
+            {showCountdown && order.expires_at && (
+              <OrderCountdown
+                expiresAt={order.expires_at}
+                onExpire={() => manualRefresh(false)}
+              />
+            )}
 
             {game && (
               <div className="flex items-center gap-3 rounded-xl border border-border bg-background/60 p-3">
@@ -667,6 +693,15 @@ function PaymentPageContent() {
               </div>
             ) : (
               <div className="space-y-4">
+                {clientClockSuspectsExpired && (
+                  <Alert
+                    variant="warning"
+                    title="Perkiraan Batas Waktu Lokal Tercapai"
+                  >
+                    Jam perangkat Anda menunjukkan batas waktu pembayaran telah lewat, namun status di server masih menunggu. Server akan memverifikasi kelayakan pesanan secara resmi saat Anda menekan Bayar Sekarang.
+                  </Alert>
+                )}
+
                 {!midtransClientKey && (
                   <Alert
                     variant="warning"

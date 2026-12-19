@@ -11,6 +11,7 @@ import {
   RefreshCw,
   ShoppingBag,
 } from 'lucide-react';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -48,6 +49,10 @@ function OrdersListSkeleton() {
 
 function OrdersPageContent() {
   const [page, setPage] = useState(1);
+  const [actionFeedback, setActionFeedback] = useState<{
+    variant: 'success' | 'error';
+    message: string;
+  } | null>(null);
   const {
     data: paginatedOrders,
     isLoading,
@@ -100,6 +105,21 @@ function OrdersPageContent() {
           </Button>
         }
       />
+
+      {actionFeedback && (
+        <div className="mb-4">
+          <Alert
+            variant={actionFeedback.variant === 'success' ? 'success' : 'error'}
+            title={
+              actionFeedback.variant === 'success'
+                ? 'Pesanan Dibatalkan'
+                : 'Pembatalan Gagal'
+            }
+          >
+            {actionFeedback.message}
+          </Alert>
+        </div>
+      )}
 
       {isLoading ? (
         <OrdersListSkeleton />
@@ -163,7 +183,16 @@ function OrdersPageContent() {
           >
             {orders.map((order) => (
               <li key={order.id}>
-                <OrderCard order={order} />
+                <OrderCard
+                  order={order}
+                  onOrderExpired={() => refetch()}
+                  onOrderCancelled={(_updated, message) => {
+                    setActionFeedback({ variant: 'success', message });
+                  }}
+                  onCancelError={(message) => {
+                    setActionFeedback({ variant: 'error', message });
+                  }}
+                />
               </li>
             ))}
           </ul>

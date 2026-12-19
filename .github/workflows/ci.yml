@@ -63,6 +63,7 @@ jobs:
             src/features/admin/__tests__/admin-dashboard.test.ts \
             src/features/auth/__tests__/email-verification.test.ts \
             src/features/catalog/__tests__/catalog-metadata.test.ts \
+            src/features/orders/__tests__/order-expiration-cancellation.test.ts \
             src/features/orders/__tests__/order-phase-4-6.test.ts \
             src/features/payments/__tests__/payment-phase-4-6.test.ts \
             src/lib/__tests__/security-headers.test.ts

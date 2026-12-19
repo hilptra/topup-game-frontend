@@ -88,6 +88,7 @@ describe('Phase 6A.3 Admin Guard, Query Keys & API Params', () => {
         success: 0,
         failed: 0,
         expired: 0,
+        cancelled: 0,
       },
       total_revenue: '0.00',
       payments_needing_reconciliation: 0,
@@ -135,6 +136,7 @@ describe('Phase 6A.3 Admin Guard, Query Keys & API Params', () => {
           success: 0,
           failed: 0,
           expired: 0,
+          cancelled: 0,
         },
       },
       widgets: {

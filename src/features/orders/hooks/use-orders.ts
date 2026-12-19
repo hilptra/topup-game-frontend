@@ -46,6 +46,27 @@ export function useCreateOrderMutation() {
   });
 }
 
+export function useCancelOrderMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (orderId: number) => orderService.cancelOrder(orderId),
+    retry: false,
+    onSuccess: (response) => {
+      queryClient.setQueryData(
+        queryKeys.private.orderDetail(response.data.id),
+        response.data
+      );
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.private.orderDetail(response.data.id),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.private.ordersListRoot(),
+      });
+    },
+  });
+}
+
 export function useOrdersQuery(params?: OrdersQueryParams) {
   return useQuery<PaginatedResponse<Order>>({
     queryKey: queryKeys.private.ordersList(params),

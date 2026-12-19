@@ -24,7 +24,7 @@ export type OrderStatusSnapshot = Pick<
   Order,
   'status' | 'payment_status' | 'top_up_status'
 > &
-  Partial<Pick<Order, 'is_simulated' | 'game_slug' | 'product_name'>>;
+  Partial<Pick<Order, 'is_simulated' | 'game_slug' | 'product_name' | 'late_settlement_detected'>>;
 
 export const SIMULATION_DEMO_BADGE_LABEL = 'Simulasi Demo';
 
@@ -91,8 +91,8 @@ export function isLateSettlementRequiresReview(
   order: OrderStatusSnapshot
 ): boolean {
   return (
-    order.status === 'expired' &&
-    order.payment_status === 'paid' &&
+    (order.status === 'expired' || order.status === 'cancelled') &&
+    (order.payment_status === 'paid' || order.late_settlement_detected === true) &&
     order.top_up_status !== 'success' &&
     order.top_up_status !== 'failed' &&
     order.top_up_status !== 'in_flight' &&
@@ -122,7 +122,11 @@ export const ORDER_STATUS_META: Record<OrderStatus, OrderStatusMeta> = {
     badgeVariant: 'error',
   },
   expired: {
-    label: 'Kedaluwarsa',
+    label: 'Dibatalkan (Kedaluwarsa)',
+    badgeVariant: 'neutral',
+  },
+  cancelled: {
+    label: 'Dibatalkan',
     badgeVariant: 'neutral',
   },
 };
@@ -205,7 +209,11 @@ const TOP_UP_STATUS_META: Record<TopUpStatus, OrderSubsystemStatusMeta> = {
 };
 
 export function getPaymentStatusMeta(
-  order: Pick<Order, 'status' | 'payment_status' | 'top_up_status'> | Pick<Order, 'status' | 'payment_status'>
+  order:
+    | (Pick<Order, 'status' | 'payment_status' | 'top_up_status'> &
+        Partial<Pick<Order, 'late_settlement_detected'>>)
+    | (Pick<Order, 'status' | 'payment_status'> &
+        Partial<Pick<Order, 'late_settlement_detected'>>)
 ): OrderSubsystemStatusMeta {
   if (isRefundedAfterSuccess(order)) {
     return {
@@ -222,12 +230,26 @@ export function getPaymentStatusMeta(
       status: order.status,
       payment_status: order.payment_status,
       top_up_status: topUpStatus,
+      late_settlement_detected: order.late_settlement_detected,
     })
   ) {
+    if (order.payment_status !== 'paid') {
+      return {
+        label: 'Dilaporkan Diterima (Perlu Tinjauan)',
+        description:
+          order.status === 'cancelled'
+            ? 'Penyedia pembayaran melaporkan pembayaran diterima setelah pesanan dibatalkan. Status lokal tetap dibatalkan dan memerlukan peninjauan manual.'
+            : 'Penyedia pembayaran melaporkan pembayaran diterima setelah batas waktu pesanan berakhir. Status lokal tetap kedaluwarsa dan memerlukan peninjauan manual.',
+        badgeVariant: 'warning',
+      };
+    }
+
     return {
       label: 'Lunas',
       description:
-        'Pembayaran telah dikonfirmasi diterima setelah batas waktu pesanan berakhir dan memerlukan rekonsiliasi manual.',
+        order.status === 'cancelled'
+          ? 'Pembayaran telah dikonfirmasi diterima setelah pesanan dibatalkan dan memerlukan rekonsiliasi manual.'
+          : 'Pembayaran telah dikonfirmasi diterima setelah batas waktu pesanan berakhir dan memerlukan rekonsiliasi manual.',
       badgeVariant: 'success',
     };
   }
@@ -250,6 +272,10 @@ export function getPaymentStatusMeta(
 
   if (order.status === 'expired') {
     return PAYMENT_STATUS_META.expired;
+  }
+
+  if (order.status === 'cancelled') {
+    return PAYMENT_STATUS_META.cancelled;
   }
 
   if (order.status === 'failed') {
@@ -329,7 +355,9 @@ export function getTopUpStatusMeta(
     return {
       label: 'Perlu Rekonsiliasi',
       description:
-        'Pembayaran sudah diterima setelah pesanan kedaluwarsa. Pengiriman top-up belum dijalankan otomatis dan memerlukan pemeriksaan manual.',
+        order.status === 'cancelled'
+          ? 'Pembayaran sudah diterima setelah pesanan dibatalkan. Pengiriman top-up belum dijalankan otomatis dan memerlukan pemeriksaan manual.'
+          : 'Pembayaran sudah diterima setelah pesanan kedaluwarsa. Pengiriman top-up belum dijalankan otomatis dan memerlukan pemeriksaan manual.',
       badgeVariant: 'warning',
     };
   }
@@ -346,13 +374,15 @@ export function getTopUpStatusMeta(
     return applySimulationTopUpCopy(TOP_UP_STATUS_META.failed, 'failed', order);
   }
 
-  if (order.status === 'failed' || order.status === 'expired') {
+  if (order.status === 'failed' || order.status === 'expired' || order.status === 'cancelled') {
     return {
       label: 'Tidak Diproses',
       description:
         order.payment_status === 'refunded'
           ? 'Pengiriman top-up tidak dijalankan karena dana pembayaran telah berstatus refund.'
-          : 'Pengiriman top-up tidak dijalankan karena pembayaran belum selesai.',
+          : order.status === 'cancelled'
+            ? 'Pengiriman top-up tidak dijalankan karena pesanan telah dibatalkan.'
+            : 'Pengiriman top-up tidak dijalankan karena pembayaran belum selesai.',
       badgeVariant: 'neutral',
     };
   }
@@ -374,7 +404,8 @@ export function isPaidButFulfillmentFailed(
 }
 
 export function getOrderFailureNotice(
-  order: Pick<Order, 'status' | 'payment_status' | 'top_up_status' | 'failure_message'>
+  order: Pick<Order, 'status' | 'payment_status' | 'top_up_status' | 'failure_message'> &
+    Partial<Pick<Order, 'late_settlement_detected'>>
 ): OrderFailureNotice | null {
   if (isRefundedAfterSuccess(order)) {
     return {
@@ -396,11 +427,16 @@ export function getOrderFailureNotice(
   }
 
   if (isLateSettlementRequiresReview(order)) {
+    const isCancelled = order.status === 'cancelled';
+
     return {
       variant: 'warning',
-      title: 'Pembayaran Diterima Setelah Pesanan Kedaluwarsa',
-      message:
-        'Pembayaran Anda telah diterima setelah batas waktu pesanan berakhir, sehingga pesanan ini memerlukan pemeriksaan atau rekonsiliasi manual. Pengiriman top-up tidak dijalankan otomatis dan jangan melakukan pembayaran ulang; silakan hubungi tim dukungan dengan menyertakan nomor pesanan Anda.',
+      title: isCancelled
+        ? 'Pembayaran Diterima Setelah Pesanan Dibatalkan'
+        : 'Pembayaran Diterima Setelah Pesanan Kedaluwarsa',
+      message: isCancelled
+        ? 'Penyedia pembayaran melaporkan pembayaran telah diterima setelah pesanan dibatalkan. Pesanan tetap berstatus dibatalkan sambil menunggu peninjauan atau rekonsiliasi manual; pengiriman top-up belum dikonfirmasi dan tidak dijalankan otomatis. Jangan melakukan pembayaran ulang atau membuat pesanan duplikat hingga peninjauan selesai; silakan hubungi tim dukungan dengan menyertakan nomor pesanan Anda.'
+        : 'Penyedia pembayaran melaporkan pembayaran telah diterima setelah batas waktu pesanan berakhir. Pesanan tetap berstatus kedaluwarsa sambil menunggu peninjauan atau rekonsiliasi manual; pengiriman top-up belum dikonfirmasi dan tidak dijalankan otomatis. Jangan melakukan pembayaran ulang atau membuat pesanan duplikat hingga peninjauan selesai; silakan hubungi tim dukungan dengan menyertakan nomor pesanan Anda.',
     };
   }
 
@@ -427,10 +463,20 @@ export function getOrderFailureNotice(
   if (order.status === 'expired') {
     return {
       variant: 'warning',
-      title: 'Pesanan Kedaluwarsa',
+      title: 'Dibatalkan — Batas Waktu Pembayaran Berakhir',
       message:
         sanitizeSafeOrderMessage(order.failure_message) ??
-        'Batas waktu penyelesaian pembayaran telah berakhir. Silakan buat pesanan baru dari katalog.',
+        'Batas waktu penyelesaian pembayaran telah berakhir sebelum transaksi dibayar. Silakan buat pesanan baru dari katalog.',
+    };
+  }
+
+  if (order.status === 'cancelled') {
+    return {
+      variant: 'warning',
+      title: 'Pesanan Dibatalkan',
+      message:
+        sanitizeSafeOrderMessage(order.failure_message) ??
+        'Pesanan ini telah dibatalkan sebelum pembayaran diselesaikan. Silakan buat pesanan baru dari katalog apabila masih ingin melakukan top-up.',
     };
   }
 
@@ -447,6 +493,7 @@ export function buildOrderTimelineSteps(order: OrderStatusSnapshot): TimelineSte
     !paymentPaid &&
     !isRefunded &&
     (order.status === 'expired' ||
+      order.status === 'cancelled' ||
       order.status === 'failed' ||
       order.payment_status === 'failed' ||
       order.payment_status === 'cancelled' ||
@@ -470,11 +517,13 @@ export function buildOrderTimelineSteps(order: OrderStatusSnapshot): TimelineSte
 
   const paymentStepState: TimelineStepState = isRefunded
     ? 'warning'
-    : paymentPaid
-      ? 'completed'
-      : isPaymentFailed
-        ? 'failed'
-        : 'current';
+    : lateSettlement && !paymentPaid
+      ? 'warning'
+      : paymentPaid
+        ? 'completed'
+        : isPaymentFailed
+          ? 'failed'
+          : 'current';
 
   const topUpStepState: TimelineStepState = isTopUpSuccess
     ? 'completed'
@@ -506,7 +555,9 @@ export function buildOrderTimelineSteps(order: OrderStatusSnapshot): TimelineSte
           ? 'Dana Dikembalikan (Perlu Tinjauan)'
           : 'Dana Dikembalikan'
         : lateSettlement
-          ? 'Diterima (Setelah Kedaluwarsa)'
+          ? order.status === 'cancelled'
+            ? 'Diterima (Setelah Dibatalkan)'
+            : 'Diterima (Setelah Kedaluwarsa)'
           : paymentPaid
             ? 'Lunas'
             : isPaymentFailed

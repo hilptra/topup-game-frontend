@@ -102,7 +102,8 @@ export type OrderStatus =
   | 'processing'
   | 'success'
   | 'failed'
-  | 'expired';
+  | 'expired'
+  | 'cancelled';
 
 export type TopUpStatus =
   | 'pending'
@@ -123,9 +124,14 @@ export interface Order {
   status: OrderStatus;
   payment_status: PaymentStatus | null;
   top_up_status: TopUpStatus | null;
+  late_settlement_detected?: boolean;
   is_simulated?: boolean;
   environment?: 'demo' | null;
   failure_message: string | null;
+  expires_at?: string | null;
+  cancelled_at?: string | null;
+  cancellation_reason?: string | null;
+  can_cancel?: boolean;
   created_at: string | null;
 }
 
@@ -574,6 +580,9 @@ export interface AdminOrder {
   payments?: AdminOrderPaymentAttempt[];
   top_up_transaction?: AdminOrderTopUpTransaction | null;
   needs_reconciliation: boolean;
+  expires_at?: string | null;
+  cancelled_at?: string | null;
+  cancellation_reason?: string | null;
   created_at: string | null;
   updated_at: string | null;
 }

@@ -25,6 +25,7 @@ const DEFAULT_ORDER_STATUSES: OrderStatus[] = [
   'success',
   'failed',
   'expired',
+  'cancelled',
 ];
 
 const DEFAULT_PAYMENT_STATUSES: PaymentStatus[] = [

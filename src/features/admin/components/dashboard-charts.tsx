@@ -44,6 +44,7 @@ const ORDER_CHART_COLORS: Record<OrderStatus, string> = {
   success: '#10b981',
   failed: '#f43f5e',
   expired: '#64748b',
+  cancelled: '#94a3b8',
 };
 
 const TOP_UP_CHART_COLORS: Record<TopUpStatus, string> = {

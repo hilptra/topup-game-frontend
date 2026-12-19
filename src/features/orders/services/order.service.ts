@@ -138,4 +138,19 @@ export const orderService = {
 
     return response.data;
   },
+
+  async cancelOrder(orderId: number): Promise<ApiResponse<Order>> {
+    if (!Number.isInteger(orderId) || orderId <= 0) {
+      throw new ApiError({
+        code: 'VALIDATION_ERROR',
+        message: 'ID pesanan tidak valid.',
+      });
+    }
+
+    const response = await api.post<ApiResponse<Order>>(
+      `/orders/${encodeURIComponent(String(orderId))}/cancel`
+    );
+
+    return response.data;
+  },
 };

@@ -22,7 +22,8 @@ export interface NonPayableOrderMeta {
 export function resolvePostCallbackFeedback(
   source: SnapCallbackSource,
   order:
-    | Pick<Order, 'status' | 'payment_status' | 'top_up_status' | 'failure_message'>
+    | (Pick<Order, 'status' | 'payment_status' | 'top_up_status' | 'failure_message'> &
+        Partial<Pick<Order, 'late_settlement_detected'>>)
     | undefined
 ): PaymentFeedback {
   const failureNotice = order ? getOrderFailureNotice(order) : null;
@@ -126,7 +127,8 @@ export function resolvePostCallbackFeedback(
 }
 
 export function getNonPayableOrderCopy(
-  order: Pick<Order, 'status' | 'payment_status' | 'top_up_status' | 'failure_message'>
+  order: Pick<Order, 'status' | 'payment_status' | 'top_up_status' | 'failure_message'> &
+    Partial<Pick<Order, 'late_settlement_detected'>>
 ): NonPayableOrderMeta | null {
   if (order.status === 'pending') {
     return null;

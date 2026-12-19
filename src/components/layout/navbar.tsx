@@ -19,11 +19,24 @@ export function Navbar() {
   const pathname = usePathname();
   const { user, isAuthenticated, isLoading } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const mobileToggleRef = useRef<HTMLButtonElement>(null);
 
   const closeMobileMenu = useCallback(() => setIsMobileMenuOpen(false), []);
   const { isLoggingOut, handleLogout } = useLogoutAction(closeMobileMenu);
+
+  useEffect(() => {
+    const updateScrollState = () => {
+      setIsScrolled(window.scrollY > 8);
+    };
+
+    updateScrollState();
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateScrollState);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isMobileMenuOpen) {
@@ -61,10 +74,17 @@ export function Navbar() {
   const isOrdersActive = pathname.startsWith('/orders');
   const isProfileActive = pathname === '/profile';
 
+  const showSolidHeader = isScrolled || isMobileMenuOpen;
+
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40 border-b border-border/90 bg-background/90 backdrop-blur-md"
+      data-scrolled={isScrolled ? 'true' : 'false'}
+      className={`sticky top-0 z-40 border-b transition-[background-color,border-color,backdrop-filter,box-shadow] duration-300 ${
+        showSolidHeader
+          ? 'border-border/90 bg-background/88 backdrop-blur-md shadow-[0_8px_24px_-12px_rgba(2,6,23,0.75)]'
+          : 'border-transparent bg-transparent backdrop-blur-none shadow-none'
+      }`}
     >
       <nav
         aria-label="Navigasi utama"

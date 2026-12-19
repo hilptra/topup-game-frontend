@@ -5,7 +5,7 @@ import { EmailVerificationBanner } from '@/features/auth/components/email-verifi
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden text-foreground">
+    <div className="flex min-h-screen flex-col overflow-x-clip text-foreground">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-indigo-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-elevated focus:outline-none focus:ring-2 focus:ring-cyan-400"

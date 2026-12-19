@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios';
+import { shouldInvalidateOrderOnCancelError } from '@/features/orders/hooks/use-orders';
 import { orderService } from '@/features/orders/services/order.service';
 import {
   buildOrderTimelineSteps,
@@ -281,18 +282,42 @@ describe('Phase 10.8.2 Late-Settlement Copy, Countdown Eligibility & Sync Safety
     assert.equal(expireTimeline[3].state, 'waiting');
   });
 
-  it('MEDIUM-2 mengecualikan challenged, can_cancel=false, dan top_up_status aktif dari countdown', () => {
+  it('Phase 10.9.2 F-01 memisahkan eligibility countdown dari can_cancel dan mengecualikan status non-pending, challenged, late_settlement, serta top_up_status aktif', () => {
     assert.equal(isOrderCountdownEligible(makeOrder()), true);
     assert.equal(
       isOrderCountdownEligible(makeOrder({ payment_status: 'pending', can_cancel: true })),
       true
+    );
+    // After Snap token issued, backend sets can_cancel=false while order remains pending & unpaid
+    assert.equal(
+      isOrderCountdownEligible(makeOrder({ payment_status: 'pending', can_cancel: false })),
+      true
+    );
+    assert.equal(
+      isOrderCountdownEligible(makeOrder({ payment_status: null, can_cancel: false })),
+      true
+    );
+    // Still excluded for non-pending, paid/refunded/challenged, late settlement, active top-up, and null expires_at
+    assert.equal(isOrderCountdownEligible(makeOrder({ status: 'paid' })), false);
+    assert.equal(isOrderCountdownEligible(makeOrder({ status: 'processing' })), false);
+    assert.equal(isOrderCountdownEligible(makeOrder({ status: 'success' })), false);
+    assert.equal(isOrderCountdownEligible(makeOrder({ status: 'failed' })), false);
+    assert.equal(isOrderCountdownEligible(makeOrder({ status: 'expired' })), false);
+    assert.equal(isOrderCountdownEligible(makeOrder({ status: 'cancelled' })), false);
+    assert.equal(
+      isOrderCountdownEligible(makeOrder({ payment_status: 'paid' })),
+      false
+    );
+    assert.equal(
+      isOrderCountdownEligible(makeOrder({ payment_status: 'refunded' })),
+      false
     );
     assert.equal(
       isOrderCountdownEligible(makeOrder({ payment_status: 'challenged' })),
       false
     );
     assert.equal(
-      isOrderCountdownEligible(makeOrder({ can_cancel: false })),
+      isOrderCountdownEligible(makeOrder({ late_settlement_detected: true })),
       false
     );
     assert.equal(
@@ -303,6 +328,19 @@ describe('Phase 10.8.2 Late-Settlement Copy, Countdown Eligibility & Sync Safety
       isOrderCountdownEligible(makeOrder({ top_up_status: 'in_flight' })),
       false
     );
+    assert.equal(
+      isOrderCountdownEligible(makeOrder({ top_up_status: 'reconciling' })),
+      false
+    );
+    assert.equal(
+      isOrderCountdownEligible(makeOrder({ top_up_status: 'success' })),
+      false
+    );
+    assert.equal(
+      isOrderCountdownEligible(makeOrder({ top_up_status: 'failed' })),
+      false
+    );
+    assert.equal(isOrderCountdownEligible(makeOrder({ expires_at: null })), false);
   });
 
   it('MEDIUM-2 menghentikan spinner pada sync gagal atau masih pending, mencegah loop, dan mendukung retry manual', async () => {
@@ -447,5 +485,73 @@ describe('Phase 10.8.2 Late-Settlement Copy, Countdown Eligibility & Sync Safety
 
     assert.ok(getNonPayableOrderCopy(cancelledLate) !== null);
     assert.ok(getNonPayableOrderCopy(expiredLate) !== null);
+  });
+
+  it('Phase 10.9.2 F-03 menampilkan peringatan akurat saat late_settlement_detected=true pada order failed', () => {
+    const failedLate = makeOrder({
+      status: 'failed',
+      payment_status: 'failed',
+      top_up_status: null,
+      late_settlement_detected: true,
+      failure_message: null,
+      can_cancel: false,
+    });
+
+    const notice = getOrderFailureNotice(failedLate);
+    assert.ok(notice !== null);
+    assert.equal(notice.variant, 'warning');
+    assert.match(notice.message, /rekonsiliasi manual/i);
+    assert.match(notice.message, /Jangan melakukan pembayaran ulang/i);
+    assert.doesNotMatch(notice.message, /berhasil dikirim/i);
+    assert.doesNotMatch(notice.message, /refund/i);
+
+    const payMeta = getPaymentStatusMeta(failedLate);
+    assert.equal(payMeta.label, 'Dilaporkan Diterima (Perlu Tinjauan)');
+    assert.equal(payMeta.badgeVariant, 'warning');
+
+    const topUpMeta = getTopUpStatusMeta(failedLate);
+    assert.equal(topUpMeta.label, 'Perlu Rekonsiliasi');
+    assert.equal(topUpMeta.badgeVariant, 'warning');
+  });
+
+  it('Phase 10.9.2 F-05 hanya menginvalidasi query order saat cancel gagal dengan 409 atau 422', () => {
+    assert.equal(
+      shouldInvalidateOrderOnCancelError(
+        new ApiError({ status: 409, code: 'CONFLICT', message: 'Conflict' })
+      ),
+      true
+    );
+    assert.equal(
+      shouldInvalidateOrderOnCancelError(
+        new ApiError({ status: 422, code: 'VALIDATION_ERROR', message: 'Unprocessable' })
+      ),
+      true
+    );
+    assert.equal(
+      shouldInvalidateOrderOnCancelError(
+        new ApiError({ status: 500, code: 'SERVER_ERROR', message: 'Server error' })
+      ),
+      false
+    );
+    assert.equal(
+      shouldInvalidateOrderOnCancelError(
+        new ApiError({ status: 429, code: 'RATE_LIMITED', message: 'Too many requests' })
+      ),
+      false
+    );
+    assert.equal(
+      shouldInvalidateOrderOnCancelError(
+        new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'Network error' })
+      ),
+      false
+    );
+    assert.equal(
+      shouldInvalidateOrderOnCancelError(
+        new ApiError({ status: 0, code: 'TIMEOUT', message: 'Timeout' })
+      ),
+      false
+    );
+    assert.equal(shouldInvalidateOrderOnCancelError(new Error('Generic error')), false);
+    assert.equal(shouldInvalidateOrderOnCancelError(null), false);
   });
 });

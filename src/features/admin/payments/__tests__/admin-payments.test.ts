@@ -209,4 +209,54 @@ describe('Phase 7.3 Admin Payments Query Keys, Params, Service & Display', () =>
     assert.match(formatPaymentAmount(payment.amount), /15\.000,5/);
     assert.equal(formatPaymentDateTime(null), '-');
   });
+
+  it('Phase 10.9.2 F-02 mengenali late_settlement_requires_review pada payment terminal cancelled, expired, dan failed', () => {
+    for (const [paymentStatus, orderStatus] of [
+      ['cancelled', 'cancelled'],
+      ['expired', 'expired'],
+      ['failed', 'failed'],
+    ] as const) {
+      const payment: AdminPayment = {
+        id: 60,
+        order_id: 40,
+        attempt_number: 1,
+        payment_method: 'qris',
+        midtrans_order_id: `MID-60-${paymentStatus}`,
+        midtrans_transaction_id: `TX-60-${paymentStatus}`,
+        amount: '25000.00',
+        status: paymentStatus,
+        provider_status: 'late_settlement_requires_review',
+        fraud_status: null,
+        has_snap_token: false,
+        paid_at: null,
+        snap_requested_at: null,
+        snap_expires_at: null,
+        needs_reconciliation: true,
+        reconciliation_reason: 'late_settlement',
+        order: {
+          id: 40,
+          order_number: `ORD-40-${paymentStatus}`,
+          status: orderStatus,
+          product_name_snapshot: '86 Diamonds',
+          price_snapshot: '25000.00',
+          game_account_id: '123456',
+          game_server_id: null,
+          customer: null,
+          product: null,
+        },
+        created_at: null,
+        updated_at: null,
+      };
+
+      const badge = getAdminPaymentBadge(payment);
+      assert.equal(badge.statusMeta.badgeVariant, 'warning');
+      assert.equal(badge.statusLabel, 'Dilaporkan Diterima (Perlu Tinjauan)');
+      assert.equal(badge.reconciliationMeta?.label, 'Late Settlement');
+    }
+
+    const lateMeta = getReconciliationReasonMeta('late_settlement');
+    assert.match(lateMeta.description, /PAID/i);
+    assert.match(lateMeta.description, /CANCELLED\/EXPIRED\/FAILED/i);
+    assert.match(lateMeta.description, /late_settlement_requires_review/i);
+  });
 });

@@ -5,9 +5,11 @@ import {
   buildAdminOrdersQueryParams,
 } from '@/features/admin/orders/services/admin-orders.service';
 import {
+  formatCancellationReasonLabel,
   formatOrderDateTime,
   formatOrderPrice,
   getAdminOrderBadges,
+  hasAdminOrderLateSettlement,
 } from '@/features/admin/orders/utils/admin-orders';
 import { isSimulatedTopUp } from '@/features/orders/utils/order-display';
 import api from '@/lib/axios';
@@ -254,5 +256,82 @@ describe('Phase 6D.5 Admin Orders Query Keys, Params, Service & Display', () => 
     assert.equal(isSimulatedTopUp(simTx), true);
     assert.equal(isSimulatedTopUp(realTx), false);
     assert.equal(isSimulatedTopUp(historicalTx), false);
+  });
+
+  it('Phase 10.9.2 F-02 mendeteksi late_settlement_requires_review di seluruh payment attempts dan menampilkan warning badge', () => {
+    const orderWithEarlierLateAttempt: AdminOrder = {
+      id: 99,
+      order_number: 'ORD-LATE-MULTI',
+      status: 'cancelled',
+      game_account_id: '123456',
+      game_server_id: null,
+      product_name_snapshot: '86 Diamonds',
+      price_snapshot: '20000.00',
+      latest_payment: {
+        attempt_number: 2,
+        payment_method: null,
+        midtrans_order_id: 'ORD-LATE-MULTI-2',
+        midtrans_transaction_id: null,
+        amount: '20000.00',
+        status: 'failed',
+        provider_status: 'gateway_error',
+        fraud_status: null,
+        paid_at: null,
+        snap_expires_at: null,
+        created_at: '2026-12-18T10:05:00Z',
+      },
+      payments: [
+        {
+          attempt_number: 1,
+          payment_method: 'qris',
+          midtrans_order_id: 'ORD-LATE-MULTI-1',
+          midtrans_transaction_id: 'TX-LATE-1',
+          amount: '20000.00',
+          status: 'cancelled',
+          provider_status: 'late_settlement_requires_review',
+          fraud_status: null,
+          paid_at: null,
+          snap_expires_at: null,
+          created_at: '2026-12-18T10:00:00Z',
+        },
+        {
+          attempt_number: 2,
+          payment_method: null,
+          midtrans_order_id: 'ORD-LATE-MULTI-2',
+          midtrans_transaction_id: null,
+          amount: '20000.00',
+          status: 'failed',
+          provider_status: 'gateway_error',
+          fraud_status: null,
+          paid_at: null,
+          snap_expires_at: null,
+          created_at: '2026-12-18T10:05:00Z',
+        },
+      ],
+      top_up_transaction: null,
+      needs_reconciliation: true,
+      expires_at: '2026-12-18T10:15:00Z',
+      cancelled_at: '2026-12-18T10:02:00Z',
+      cancellation_reason: 'customer_cancelled',
+      created_at: '2026-12-18T10:00:00Z',
+      updated_at: '2026-12-18T10:06:00Z',
+    };
+
+    assert.equal(hasAdminOrderLateSettlement(orderWithEarlierLateAttempt), true);
+
+    const badges = getAdminOrderBadges(orderWithEarlierLateAttempt);
+    assert.equal(badges.hasLateSettlement, true);
+    assert.equal(badges.paymentMeta?.label, 'Dilaporkan Diterima (Perlu Tinjauan)');
+    assert.equal(badges.paymentMeta?.badgeVariant, 'warning');
+    assert.equal(badges.topUpMeta?.label, 'Perlu Rekonsiliasi');
+    assert.equal(badges.topUpMeta?.badgeVariant, 'warning');
+
+    assert.equal(formatCancellationReasonLabel('customer_cancelled'), 'Dibatalkan Pelanggan');
+    assert.equal(
+      formatCancellationReasonLabel('payment_expired'),
+      'Batas Waktu Pembayaran Berakhir'
+    );
+    assert.equal(formatCancellationReasonLabel(null), '-');
+    assert.equal(formatCancellationReasonLabel('custom_reason'), 'custom_reason');
   });
 });

@@ -12,7 +12,10 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getOrderStatusLabel } from '@/features/admin/orders/utils/admin-orders';
+import {
+  getOrderStatusLabel,
+  isLateSettlementProviderStatus,
+} from '@/features/admin/orders/utils/admin-orders';
 import { useAdminPaymentDetailQuery } from '@/features/admin/payments/hooks/use-admin-payments';
 import {
   formatPaymentAmount,
@@ -299,6 +302,9 @@ export function AdminPaymentDetailModal({
                         const attemptMeta = getPaymentStatusMeta({
                           status: payment.order?.status ?? 'pending',
                           payment_status: attempt.status,
+                          late_settlement_detected: isLateSettlementProviderStatus(
+                            attempt.provider_status
+                          ),
                         });
                         const isCurrent = attempt.id === payment.id;
 

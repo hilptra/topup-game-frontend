@@ -52,7 +52,7 @@ export type OrderCountdownSource = Pick<
   Order,
   'status' | 'payment_status' | 'expires_at'
 > &
-  Partial<Pick<Order, 'top_up_status' | 'can_cancel'>>;
+  Partial<Pick<Order, 'top_up_status' | 'can_cancel' | 'late_settlement_detected'>>;
 
 export type OrderCountdownSyncState =
   | 'counting'
@@ -72,7 +72,7 @@ export function isOrderCountdownEligible(order: OrderCountdownSource): boolean {
     return false;
   }
 
-  if (order.can_cancel === false) {
+  if (order.late_settlement_detected === true) {
     return false;
   }
 

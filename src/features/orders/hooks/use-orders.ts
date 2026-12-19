@@ -17,6 +17,7 @@ import {
   getNextOrderPollInterval,
   isTransitionalOrder,
 } from '@/features/orders/utils/order-polling';
+import { isApiError } from '@/lib/axios';
 import { queryKeys } from '@/lib/query-keys';
 import type { Order, OrdersQueryParams, PaginatedResponse } from '@/types';
 
@@ -46,6 +47,19 @@ export function useCreateOrderMutation() {
   });
 }
 
+export function shouldInvalidateOrderOnCancelError(err: unknown): boolean {
+  if (!isApiError(err)) {
+    return false;
+  }
+
+  return (
+    err.status === 409 ||
+    err.status === 422 ||
+    err.code === 'CONFLICT' ||
+    err.code === 'VALIDATION_ERROR'
+  );
+}
+
 export function useCancelOrderMutation() {
   const queryClient = useQueryClient();
 
@@ -59,6 +73,18 @@ export function useCancelOrderMutation() {
       );
       void queryClient.invalidateQueries({
         queryKey: queryKeys.private.orderDetail(response.data.id),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.private.ordersListRoot(),
+      });
+    },
+    onError: (err, orderId) => {
+      if (!shouldInvalidateOrderOnCancelError(err)) {
+        return;
+      }
+
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.private.orderDetail(orderId),
       });
       void queryClient.invalidateQueries({
         queryKey: queryKeys.private.ordersListRoot(),

@@ -15,11 +15,13 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAdminOrderDetailQuery } from '@/features/admin/orders/hooks/use-admin-orders';
 import {
+  formatCancellationReasonLabel,
   formatOrderDateTime,
   formatOrderPrice,
   getAdminOrderBadges,
-  getPaymentStatusLabel,
   getTopUpStatusLabel,
+  hasAdminOrderLateSettlement,
+  isLateSettlementProviderStatus,
 } from '@/features/admin/orders/utils/admin-orders';
 import { OrderStatusBreakdown } from '@/features/orders/components/order-status-breakdown';
 import {
@@ -207,6 +209,38 @@ export function AdminOrderDetailModal({
                           {formatOrderDateTime(order.updated_at)}
                         </dd>
                       </div>
+                      {order.expires_at && (
+                        <div className="flex justify-between gap-2">
+                          <dt className="shrink-0 text-muted-foreground">
+                            Batas Bayar
+                          </dt>
+                          <dd className="text-right text-foreground">
+                            {formatOrderDateTime(order.expires_at)}
+                          </dd>
+                        </div>
+                      )}
+                      {order.cancelled_at && (
+                        <div className="flex justify-between gap-2">
+                          <dt className="shrink-0 text-muted-foreground">
+                            Dibatalkan Pada
+                          </dt>
+                          <dd className="text-right text-foreground">
+                            {formatOrderDateTime(order.cancelled_at)}
+                          </dd>
+                        </div>
+                      )}
+                      {order.cancellation_reason && (
+                        <div className="flex justify-between gap-2">
+                          <dt className="shrink-0 text-muted-foreground">
+                            Alasan Pembatalan
+                          </dt>
+                          <dd className="break-words text-right text-foreground">
+                            {formatCancellationReasonLabel(
+                              order.cancellation_reason
+                            )}
+                          </dd>
+                        </div>
+                      )}
                     </dl>
                   </div>
                 </div>
@@ -217,6 +251,7 @@ export function AdminOrderDetailModal({
                     status: order.status,
                     payment_status: order.latest_payment?.status ?? null,
                     top_up_status: order.top_up_transaction?.status ?? null,
+                    late_settlement_detected: hasAdminOrderLateSettlement(order),
                     is_simulated: order.top_up_transaction?.is_simulated,
                     game_slug: order.product?.game?.slug ?? null,
                     product_name: order.product_name_snapshot,
@@ -248,6 +283,9 @@ export function AdminOrderDetailModal({
                         const meta = getPaymentStatusMeta({
                           status: order.status,
                           payment_status: attempt.status,
+                          late_settlement_detected: isLateSettlementProviderStatus(
+                            attempt.provider_status
+                          ),
                         });
 
                         return (
@@ -265,7 +303,7 @@ export function AdminOrderDetailModal({
                                 </span>
                               </div>
                               <Badge variant={meta.badgeVariant}>
-                                {getPaymentStatusLabel(attempt.status)}
+                                {meta.label}
                               </Badge>
                             </div>
                             <div className="mt-2 grid gap-1.5 text-muted-foreground sm:grid-cols-3">

@@ -2,6 +2,7 @@ import {
   formatOrderDateTime,
   formatOrderPrice,
   getPaymentStatusLabel,
+  isLateSettlementProviderStatus,
 } from '@/features/admin/orders/utils/admin-orders';
 import { getPaymentStatusMeta } from '@/features/orders/utils/order-display';
 import type { AdminPayment } from '@/types';
@@ -30,7 +31,7 @@ const RECONCILIATION_REASON_META: Record<string, ReconciliationReasonMeta> = {
   late_settlement: {
     label: 'Late Settlement',
     description:
-      'Pembayaran berstatus lunas (PAID), namun status order belum berada pada tahap paid/processing/success.',
+      'Terdeteksi indikasi pembayaran diterima secara terlambat: payment berstatus PAID pada order non-paid, atau payment terminal (CANCELLED/EXPIRED/FAILED) ditandai late_settlement_requires_review dan memerlukan rekonsiliasi manual.',
   },
 };
 
@@ -61,14 +62,20 @@ export function formatPaymentMethodLabel(method: string | null | undefined): str
 
 export function getAdminPaymentBadge(payment: AdminPayment) {
   const orderStatus = payment.order?.status ?? 'pending';
+  const isLateSettlementMarker = isLateSettlementProviderStatus(
+    payment.provider_status
+  );
   const statusMeta = getPaymentStatusMeta({
     status: orderStatus,
     payment_status: payment.status,
+    late_settlement_detected: isLateSettlementMarker,
   });
 
   return {
     statusMeta,
-    statusLabel: getPaymentStatusLabel(payment.status),
+    statusLabel: isLateSettlementMarker
+      ? statusMeta.label
+      : getPaymentStatusLabel(payment.status),
     reconciliationMeta: payment.needs_reconciliation
       ? getReconciliationReasonMeta(payment.reconciliation_reason)
       : null,

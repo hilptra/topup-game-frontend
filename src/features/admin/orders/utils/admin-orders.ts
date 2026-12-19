@@ -44,25 +44,70 @@ export function formatOrderDateTime(raw: string | null | undefined): string {
   }).format(parsed);
 }
 
+export const LATE_SETTLEMENT_PROVIDER_STATUS = 'late_settlement_requires_review';
+
+export function isLateSettlementProviderStatus(
+  providerStatus: string | null | undefined
+): boolean {
+  return providerStatus === LATE_SETTLEMENT_PROVIDER_STATUS;
+}
+
+export function hasAdminOrderLateSettlement(order: AdminOrder): boolean {
+  if (isLateSettlementProviderStatus(order.latest_payment?.provider_status)) {
+    return true;
+  }
+
+  return (
+    order.payments?.some((attempt) =>
+      isLateSettlementProviderStatus(attempt.provider_status)
+    ) ?? false
+  );
+}
+
+export function formatCancellationReasonLabel(
+  reason: string | null | undefined
+): string {
+  if (!reason || !reason.trim()) {
+    return '-';
+  }
+
+  const normalized = reason.trim();
+  if (normalized === 'customer_cancelled') {
+    return 'Dibatalkan Pelanggan';
+  }
+
+  if (normalized === 'payment_expired') {
+    return 'Batas Waktu Pembayaran Berakhir';
+  }
+
+  return normalized;
+}
+
 export function getAdminOrderBadges(order: AdminOrder) {
   const orderMeta = getOrderStatusMeta(order.status);
   const paymentStatus = order.latest_payment?.status ?? null;
   const topUpStatus = order.top_up_transaction?.status ?? null;
+  const hasLateSettlement = hasAdminOrderLateSettlement(order);
 
-  const paymentMeta = paymentStatus
-    ? getPaymentStatusMeta({
-        status: order.status,
-        payment_status: paymentStatus,
-      })
-    : null;
+  const paymentMeta =
+    paymentStatus !== null || hasLateSettlement
+      ? getPaymentStatusMeta({
+          status: order.status,
+          payment_status: paymentStatus,
+          top_up_status: topUpStatus,
+          late_settlement_detected: hasLateSettlement,
+        })
+      : null;
 
-  const topUpMeta = topUpStatus
-    ? getTopUpStatusMeta({
-        status: order.status,
-        payment_status: paymentStatus,
-        top_up_status: topUpStatus,
-      })
-    : null;
+  const topUpMeta =
+    topUpStatus !== null || hasLateSettlement
+      ? getTopUpStatusMeta({
+          status: order.status,
+          payment_status: paymentStatus,
+          top_up_status: topUpStatus,
+          late_settlement_detected: hasLateSettlement,
+        })
+      : null;
 
   return {
     orderMeta,
@@ -70,6 +115,7 @@ export function getAdminOrderBadges(order: AdminOrder) {
     topUpMeta,
     paymentStatus,
     topUpStatus,
+    hasLateSettlement,
   };
 }
 

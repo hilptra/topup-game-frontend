@@ -46,7 +46,7 @@ Terverifikasi dari [`package.json`](package.json):
 | Data Fetching & Cache | TanStack Query `^5.104.1` |
 | HTTP Client | Axios `^1.20.0` |
 | Form & Validasi | React Hook Form `^7.89.0` + Zod `^4.6.5` (`@hookform/resolvers ^5.9.1`) |
-| Package Manager | `pnpm` (CI: `pnpm` v10, Node.js 24) |
+| Package Manager | `pnpm` (`packageManager: pnpm@10.33.4`, `engines.node: >=20.9.0`; CI: Node.js `24`) |
 
 ---
 
@@ -115,6 +115,11 @@ Terverifikasi dari [`package.json`](package.json):
    pnpm dev
    ```
    Buka [http://localhost:3000](http://localhost:3000) setelah backend Laravel (dan queue worker) berjalan.
+
+> **Deployment Vercel (Build-Time Environment):**
+> - Variabel `NEXT_PUBLIC_API_URL` (wajib HTTPS backend aktual, mis. `https://<backend-domain>/api`) dan `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` (Midtrans Sandbox Client Key) di-embed pada saat **build time** (`next build`), termasuk untuk header CSP `connect-src` di [`next.config.ts`](next.config.ts).
+> - Keduanya **wajib dikonfigurasi di Vercel Project Settings sebelum build dijalankan**; setiap perubahan nilai memerlukan **Redeploy** agar bundle client dan header diperbarui.
+> - **Jangan pernah** menyimpan secret server-side (seperti `MIDTRANS_SERVER_KEY` atau kredensial backend) pada variabel `NEXT_PUBLIC_*`.
 
 ---
 
